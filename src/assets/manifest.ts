@@ -2,7 +2,9 @@
 // 원본(assets/) → scripts/prepare-assets.mjs → public/assets/ 로 나간 결과만 참조한다.
 
 const base = import.meta.env.BASE_URL; // './'
-export const asset = (p: string) => `${base}assets/${p}`;
+// 절대 URL로 만든다 — CSS 변수(--logo-url)로 넘긴 상대 경로는 "그 변수를 쓰는 CSS 파일" 기준으로 풀려서
+// 빌드본(별도 CSS 파일)에서 assets/assets/… 로 깨진다.
+export const asset = (p: string) => new URL(`${base}assets/${p}`, document.baseURI).href;
 
 export const IMG = {
   logo: asset('logo/aromatica.svg'),

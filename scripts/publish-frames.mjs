@@ -14,8 +14,18 @@ if (!shot) {
 }
 const dst = path.join(ROOT, 'public/assets/frames', shot);
 
+// public/assets/frames/sequences.json — 앱이 어떤 시퀀스를 불러올지 아는 목록
+const listPath = path.join(ROOT, 'public/assets/frames/sequences.json');
+async function updateList(add) {
+  const cur = JSON.parse(await fs.readFile(listPath, 'utf8').catch(() => '{"sequences":[]}')).sequences ?? [];
+  const next = add ? [...new Set([...cur, shot])] : cur.filter((s) => s !== shot);
+  await fs.mkdir(path.dirname(listPath), { recursive: true });
+  await fs.writeFile(listPath, JSON.stringify({ sequences: next }));
+}
+
 if (process.argv.includes('--remove')) {
   await fs.rm(dst, { recursive: true, force: true });
+  await updateList(false);
   console.log(`[frames] ${shot} 제거 → 실시간 3D 연출로 폴백`);
   process.exit(0);
 }
@@ -35,4 +45,5 @@ for (const [i, f] of files.entries()) {
 }
 const idx = JSON.parse(await fs.readFile(path.join(src, 'index.json'), 'utf8').catch(() => '{}'));
 await fs.writeFile(path.join(dst, 'index.json'), JSON.stringify({ count: files.length, ext: 'webp', pad: 4, fps: idx.fps ?? 30 }));
+await updateList(true);
 console.log(`[frames] ${shot}: ${files.length} frames, ${(bytes / 1024 / 1024).toFixed(1)}MB → public/assets/frames/${shot}`);

@@ -10,7 +10,19 @@ type SeqIndex = { count: number; ext?: string; pad?: number; fps?: number };
 /** 시퀀스가 있는지 / 준비됐는지 다른 곳(3D 폴백 숨김 등)에서 확인 */
 export const sequenceReady: Record<string, boolean> = {};
 
+/** 어떤 시퀀스가 배포돼 있는지 목록 (npm run frames 가 갱신). 없는 시퀀스는 요청하지 않아 404가 콘솔에 찍히지 않는다 */
+export async function availableSequences(): Promise<string[]> {
+  try {
+    const r = await fetch(asset('frames/sequences.json'), { cache: 'no-cache' });
+    if (!r.ok || !r.headers.get('content-type')?.includes('json')) return [];
+    return ((await r.json()) as { sequences?: string[] }).sequences ?? [];
+  } catch {
+    return [];
+  }
+}
+
 async function loadSequence(name: string): Promise<ImageBitmap[] | null> {
+  if (!(await availableSequences()).includes(name)) return null;
   try {
     const res = await fetch(asset(`frames/${name}/index.json`), { cache: 'no-cache' });
     // 없으면 조용히 폴백 (개발 서버는 없는 경로에 index.html을 200으로 돌려준다)

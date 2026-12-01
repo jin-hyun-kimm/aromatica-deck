@@ -8,6 +8,7 @@ import { useDeck } from '../engine/store';
 import { SCENES, ORDER, Studio, CameraRig } from '../world/WorldCanvas';
 import type { SceneKey } from '../deck/types';
 import { asset } from '../assets/manifest';
+import { availableSequences } from '../overlay/ImageSequence';
 
 type SceneResult = { scene: SceneKey; avgFps: number; lowFps: number; p95ms: number };
 const SCENE_SECONDS = 4;
@@ -39,6 +40,7 @@ function measureRefresh(): Promise<number> {
 }
 
 async function measureSequence(): Promise<string> {
+  if (!(await availableSequences()).includes('squeeze')) return '시퀀스 없음 → 실시간 3D 연출 사용 (정상)';
   try {
     const r = await fetch(asset('frames/squeeze/index.json'), { cache: 'no-cache' });
     if (!r.ok || !r.headers.get('content-type')?.includes('json')) return '시퀀스 없음 → 실시간 3D 연출 사용 (정상)';
