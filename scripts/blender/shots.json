@@ -1,0 +1,8 @@
+{
+  "_comment": "src/world/cameraShots.ts 와 같은 값 (three 좌표: x 오른쪽, y 위, z 카메라 쪽). 수정하면 두 곳 모두 바꾼다.",
+  "fov": 35,
+  "bottleHeight": 3.2,
+  "background": "#0F1A14",
+  "hero": { "pos": [-1.45, 1.62, 6.6], "target": [-1.45, 1.5, 0] },
+  "squeeze": { "seconds": 1.75, "fps": 30 }
+}

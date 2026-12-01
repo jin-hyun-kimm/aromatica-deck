@@ -1,0 +1,10 @@
+node_modules
+dist
+.DS_Store
+*.log
+scripts/blender/render
+
+# 원본 이미지(공식몰 사진·경쟁사 이미지·캡처)는 공개 레포에 올리지 않는다.
+# 사이트에는 전처리 결과(public/assets/)만 쓰인다. 원본은 로컬에만 보관 — npm run prepare-assets 는 원본이 있어야 동작.
+/assets/
+*.tsbuildinfo

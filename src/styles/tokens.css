@@ -1,0 +1,35 @@
+/* SPEC §9.2 — v2 팔레트. 값은 실제 제품 사진에서 뽑은 색 (대비는 --bg 기준) */
+:root {
+  --bg: #0f1a14;
+  --bg-2: #16241c;
+  --bg-3: #1e3026;
+  --sage: #a8b8a0; /* 8.5 */
+  --sage-dim: #6f7f6a; /* 텍스트 금지 */
+  --cream: #f3efe6; /* 15.5 */
+  --accent: #d4d06a; /* ★ 로즈마리 원액 연두 11.1 */
+  --accent-hi: #e8e59a;
+  --leaf: #3fa35b; /* 5.6 */
+  --brand: #006839; /* 면 채우기 전용 — 텍스트 금지 (2.6) */
+  --liquid: #d5cb91;
+  --alert: #d9644a; /* 챕터 3 전용 */
+  --glass-bg: rgba(243, 239, 230, 0.06);
+  --glass-bd: rgba(243, 239, 230, 0.14);
+
+  --c-aromatica: var(--accent);
+  --c-aveda: #b8957f;
+  --c-dalba: #c99a4b;
+
+  --font-sans: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+  --font-ko-serif: 'MaruBuri', 'Noto Serif KR', serif;
+  --font-en-serif: 'Instrument Serif', 'Times New Roman', serif;
+  --font-label: 'Jost', 'Pretendard Variable', sans-serif;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* §9.2.1 프로젝터 보정 */
+html[data-projector] {
+  --bg: #132219;
+  --bg-2: #1a2b21;
+  --sage-dim: #82937c;
+}

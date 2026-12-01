@@ -1,0 +1,354 @@
+// 템플릿 공통 부품: 빌드 리빌, 글자 리빌, 카운트업, 플레이스홀더, 배지, 마키, 헤더
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import gsap from 'gsap';
+import type { Slide } from '../../deck/types';
+import { chapters } from '../../deck/slides';
+import { goToId } from '../../engine/transitions';
+
+// ───────────────── 빌드 컨텍스트 ─────────────────
+type BuildCtx = { build: number; delay: number; slide: Slide };
+export const BuildContext = createContext<BuildCtx>(null as unknown as BuildCtx);
+export const useBuild = () => useContext(BuildContext);
+
+const OFFSETS = {
+  up: { y: 30 },
+  down: { y: -30 },
+  left: { x: -40 },
+  right: { x: 40 },
+  scale: { scale: 0.94 },
+  none: {},
+} as const;
+
+/**
+ * 빌드 단계 n 이상일 때 보이는 블록 (§4.2 — 요소 하나 등장 0.6s, 되돌리기 0.3s)
+ * n=0 은 슬라이드 진입과 함께 i 순서로 등장.
+ */
+export function B({
+  n = 0,
+  i = 0,
+  from = 'up',
+  className,
+  style,
+  children,
+}: {
+  n?: number;
+  i?: number;
+  from?: keyof typeof OFFSETS;
+  className?: string;
+  style?: CSSProperties;
+  children?: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { build, delay } = useBuild();
+  const visible = build >= n;
+  const first = useRef(true);
+
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    gsap.set(el, { autoAlpha: 0, filter: 'blur(8px)', ...OFFSETS[from] });
+    if (visible) {
+      gsap.to(el, {
+        autoAlpha: 1,
+        x: 0,
+        y: 0,
+        scale: 1,
+        filter: 'blur(0px)',
+        duration: 0.9,
+        ease: 'expo.out',
+        delay: delay + (n === 0 ? 0.12 + i * 0.08 : 0.25 + n * 0.07 + i * 0.05),
+      });
+    }
+    return () => {
+      gsap.killTweensOf(el);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const el = ref.current!;
+    gsap.killTweensOf(el);
+    if (visible)
+      gsap.to(el, { autoAlpha: 1, x: 0, y: 0, scale: 1, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out', delay: i * 0.07 });
+    else gsap.to(el, { autoAlpha: 0, filter: 'blur(6px)', ...OFFSETS[from], duration: 0.3, ease: 'power2.in' });
+  }, [visible]);
+
+  return (
+    <div ref={ref} className={className} style={style}>
+      {children}
+    </div>
+  );
+}
+
+/** 현재 빌드 기준으로 n 단계가 보이는지 (차트처럼 직접 애니메이션하는 요소용) */
+export const useShown = (n: number) => useBuild().build >= n;
+
+// ───────────────── 글자 단위 리빌 (§8 Title/KeyMessage) ─────────────────
+const isPlaceholder = (t: string) => /^\[[\s\S]*\]$/.test(t.trim());
+
+/** '**강조**' → 강조색, '\n' → 줄바꿈, '[ ... ]' → 플레이스홀더 스타일 */
+export function Split({
+  text,
+  className,
+  delay = 0,
+  stagger = 0.03,
+  active = true,
+}: {
+  text: string;
+  className?: string;
+  delay?: number;
+  stagger?: number;
+  active?: boolean;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const ctx = useBuild();
+  const first = useRef(true);
+
+  useLayoutEffect(() => {
+    const chars = ref.current!.querySelectorAll('.ch');
+    gsap.set(chars, { yPercent: 55, autoAlpha: 0, filter: 'blur(8px)' });
+    if (active)
+      gsap.to(chars, {
+        yPercent: 0,
+        autoAlpha: 1,
+        filter: 'blur(0px)',
+        duration: 0.95,
+        ease: 'expo.out',
+        stagger,
+        delay: (ctx?.delay ?? 0) + delay,
+      });
+    return () => {
+      gsap.killTweensOf(chars);
+    };
+  }, [text]);
+
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const chars = ref.current!.querySelectorAll('.ch');
+    gsap.killTweensOf(chars);
+    if (active)
+      gsap.to(chars, { yPercent: 0, autoAlpha: 1, filter: 'blur(0px)', duration: 0.8, ease: 'expo.out', stagger: stagger * 0.8 });
+    else gsap.to(chars, { autoAlpha: 0, duration: 0.3, ease: 'power2.in' });
+  }, [active]);
+
+  const ph = isPlaceholder(text);
+  const lines = text.split('\n');
+  return (
+    <span ref={ref} className={`split ${ph ? 'pht' : ''} ${className ?? ''}`}>
+      {lines.map((line, li) => (
+        <span className="line" key={li}>
+          {line
+            .split(/(\*\*[^*]+\*\*)/)
+            .filter(Boolean)
+            .map((tok, ti) => {
+              const acc = tok.startsWith('**');
+              const content = acc ? tok.slice(2, -2) : tok;
+              const words = content.split(' ');
+              return (
+                <span key={ti} className={acc ? 'acc' : undefined}>
+                  {words.map((w, wi) => (
+                    <span key={wi}>
+                      {w && (
+                        <span className="w">
+                          {Array.from(w).map((c, ci) => (
+                            <span className="ch" key={ci}>
+                              {c}
+                            </span>
+                          ))}
+                        </span>
+                      )}
+                      {wi < words.length - 1 ? ' ' : ''}
+                    </span>
+                  ))}
+                </span>
+              );
+            })}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** 텍스트가 '[ ... ]' 이면 플레이스홀더 스타일 */
+export function Txt({ children, className }: { children: string; className?: string }) {
+  return <span className={`${isPlaceholder(children) ? 'pht' : ''} ${className ?? ''}`}>{children}</span>;
+}
+
+// ───────────────── 숫자 카운트업 (§9.6 1.2s power2.out) ─────────────────
+export function CountUp({
+  value,
+  decimals = 0,
+  prefix = '',
+  suffix = '',
+  active = true,
+  duration = 1.2,
+  className,
+}: {
+  value: number;
+  decimals?: number;
+  prefix?: string;
+  suffix?: string;
+  active?: boolean;
+  duration?: number;
+  className?: string;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const ctx = useBuild();
+  const fmt = (v: number) =>
+    prefix + v.toLocaleString('ko-KR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + suffix;
+  useEffect(() => {
+    const el = ref.current!;
+    if (!active) {
+      el.textContent = fmt(0);
+      return;
+    }
+    const o = { v: 0 };
+    const t = gsap.to(o, {
+      v: value,
+      duration,
+      ease: 'power2.out',
+      delay: (ctx?.delay ?? 0) * 0.6 + 0.15,
+      onUpdate: () => {
+        el.textContent = fmt(o.v);
+      },
+    });
+    return () => {
+      t.kill();
+    };
+  }, [active, value]);
+  return (
+    <span ref={ref} className={`num ${className ?? ''}`}>
+      {fmt(0)}
+    </span>
+  );
+}
+
+// ───────────────── 플레이스홀더 (§8.1) ─────────────────
+export function PH({
+  label,
+  hint,
+  later,
+  className,
+  style,
+  children,
+}: {
+  label?: string;
+  hint?: string;
+  later?: boolean;
+  className?: string;
+  style?: CSSProperties;
+  children?: ReactNode;
+}) {
+  return (
+    <div className={`ph ${className ?? ''}`} style={style}>
+      <span className={`ph-tag ${later ? 'later' : ''}`}>{later ? '회의 후 결정' : '내용 들어갈 자리'}</span>
+      {label && <div className="ph-label">{label}</div>}
+      {hint && <div className="ph-hint">{hint}</div>}
+      {children}
+    </div>
+  );
+}
+
+export const ExBadge = () => <span className="ex-badge">예시 데이터</span>;
+
+export function LaterBanner({ hint }: { hint: string }) {
+  return (
+    <div className="later-banner">
+      <span className="ph-tag later">회의 후 결정</span>
+      <span className="later-hint">들어가면 좋은 것 — {hint}</span>
+    </div>
+  );
+}
+
+// ───────────────── 마키 ─────────────────
+export function Marquee({
+  items,
+  className,
+  style,
+  duration = 46,
+}: {
+  items: string[];
+  className?: string;
+  style?: CSSProperties;
+  duration?: number;
+}) {
+  const row = items.map((t, i) => (
+    <span key={i}>
+      {t}
+      <span className="mq-dot"> ✦ </span>
+    </span>
+  ));
+  return (
+    <div className={`marquee ${className ?? ''}`} style={style}>
+      <div className="marquee-track" style={{ ['--dur' as string]: `${duration}s` }}>
+        {row}
+        {row}
+      </div>
+    </div>
+  );
+}
+
+// ───────────────── 슬라이드 헤더 (eyebrow + 제목) ─────────────────
+export function Header({ right, title }: { right?: ReactNode; title?: string }) {
+  const { slide } = useBuild();
+  const ch = chapters[slide.chapter];
+  return (
+    <header className="hdr">
+      <div>
+        <B n={0} i={0}>
+          <div className="eyebrow">
+            <b>{ch.no}</b>&nbsp;&nbsp;{ch.en} &nbsp;·&nbsp; {slide.id}
+          </div>
+        </B>
+        <h2 className="h2 hdr-title">
+          <Split text={title ?? slide.title} delay={0.08} stagger={0.022} />
+        </h2>
+      </div>
+      {right}
+    </header>
+  );
+}
+
+/** 근거 슬라이드로 바로 이동하는 칩 (Q&A용) */
+export function RefChip({ id }: { id: string }) {
+  return (
+    <button
+      className="chip-link"
+      data-interactive
+      onClick={(e) => {
+        e.stopPropagation();
+        goToId(id);
+      }}
+    >
+      → {id}
+    </button>
+  );
+}
+
+export function Stars({ n }: { n: number }) {
+  return (
+    <span className="stars" aria-label={`${n}점`}>
+      {'★★★★★'.slice(0, n)}
+      <span className="stars-off">{'★★★★★'.slice(n)}</span>
+    </span>
+  );
+}
+
+export function LeafIcon({ size = 28, filled = true }: { size?: number; filled?: boolean }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
+      <path
+        d="M4 28 C 6 14, 16 5, 29 3 C 27 16, 18 26, 4 28 Z M4 28 L 22 10"
+        fill={filled ? 'currentColor' : 'none'}
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
