@@ -102,7 +102,8 @@ highlight: { row: 3, col: 4, note: '판관비 증가율이 매출 증가율을 �
 ## 3D · 프리렌더
 
 - 실시간 3D: `src/world/` (장면 `scenes.tsx`, 카메라 `cameraShots.ts`, 병 `objects/Bottle.tsx`)
-- 병 모양은 제품 사진 실루엣에서 자동 생성 (`npm run prepare-assets` → `bottleProfile.ts`)
+- 병(로즈마리 루트 인핸서 100ml) 모양은 공식 사진을 실측해 손으로 적은 `objects/bottleProfile.ts` — 자동 생성이 아니므로 `prepare-assets`가 덮어쓰지 않는다
+- 여러 제품을 함께 보여줄 때는 `ProductLineup`(`src/overlay/components/ui.tsx`) — 순서·이름은 `src/assets/manifest.ts`의 `LINEUP`
 - **Blender 프리렌더 (선택)**: 학교 PC가 느릴 때 대비용. 같은 병·라벨·카메라로 렌더한다.
   ```bash
   npm run render -- --shot hero --preview      # 정면 스틸로 룩 확인 (960×540, 약 10초)

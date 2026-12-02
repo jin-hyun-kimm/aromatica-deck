@@ -44,9 +44,10 @@ function buildTimeline(kind: Kind, A: Pos, B: Pos): { tl: gsap.core.Timeline; sw
   if (kind === 'cut') {
     swapT = 0.3;
     if (el) {
-      tl.to(el, { autoAlpha: 0, y: -14, duration: 0.28, ease: 'power2.in' }, 0);
-      tl.set(el, { y: 14 }, swapT);
-      tl.to(el, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'power3.out' }, swapT + 0.02);
+      // 나갈 때: 위로 물러나며 살짝 작아진다 / 들어올 때: 아래에서 조금 큰 상태로 올라와 제자리에 앉는다
+      tl.to(el, { autoAlpha: 0, y: -20, scale: 0.985, duration: 0.28, ease: 'power2.in' }, 0);
+      tl.set(el, { y: 20, scale: 1.012 }, swapT);
+      tl.to(el, { autoAlpha: 1, y: 0, scale: 1, duration: 0.6, ease: 'power3.out' }, swapT + 0.02);
     } else tl.set({}, {}, 0.6);
   } else if (kind === 'chapter' && `${Math.min(chA, chB)}>${Math.max(chA, chB)}` === '0>1') {
     // §6.2 인트로→1: 노즐로 다가감 → 펌프 눌림 → 방울이 맺혀 카메라로 떨어짐 → 방울이 화면을 덮음 → 방울 속 지도
@@ -127,7 +128,7 @@ function go(to: Pos, fast = false) {
     fx.key = '';
     fx.wipe.cover = 0;
     fx.wipe.reveal = 0;
-    if (overlayRef.current) gsap.set(overlayRef.current, { autoAlpha: 1, y: 0 });
+    if (overlayRef.current) gsap.set(overlayRef.current, { autoAlpha: 1, y: 0, scale: 1 });
     get().set({ view: to, transitioning: false });
   };
 
@@ -192,5 +193,5 @@ export const goLast = () => goTo(slides.length - 1, 0);
 
 // 개발 전용: 콘솔/자동 검수에서 이동할 수 있게 (프로덕션 빌드에는 포함되지 않음)
 if (import.meta.env.DEV) {
-  (window as unknown as Record<string, unknown>).__deck = { next, prev, goTo, goToId, useDeck, slides };
+  (window as unknown as Record<string, unknown>).__deck = { next, prev, goTo, goToId, useDeck, slides, fx, gsap };
 }

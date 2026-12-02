@@ -1,8 +1,10 @@
 // KPIGrid(벤토) · LineChart · BarChart · StackedShare · ComboChart · ReviewCards
-import { B, CountUp, ExBadge, Header, Marquee, PH, Stars, Txt, useBuild, useShown } from '../components/ui';
+import { B, CountUp, ExBadge, Header, Marquee, PH, ProductLineup, Stars, Txt, useBuild, useShown } from '../components/ui';
 import { BottleGauge, ComboChart, HBarChart, LineChart, Sparkline, StackedBars, type Series } from '../components/charts';
 import { IMG } from '../../assets/manifest';
 import type { TplProps } from '../SlideView';
+import { useEffect, useRef } from 'react';
+import gsap from 'gsap';
 
 // 벤토 그리드 치수 (1920×1080 기준)
 const GRID = { x: 120, y: 262, w: 1680, h: 720, cols: 12, rows: 8, gap: 24 };
@@ -36,6 +38,10 @@ type Cell = {
   stacks?: Series[];
   img?: keyof typeof IMG;
   caption?: string;
+  /** image 칸: 주인공 제품 뒤로 로즈마리 라인업을 함께 세운다 */
+  lineup?: boolean;
+  /** kpi 칸: 등장할 때 숫자가 화면 가운데에서 크게 세어진 뒤 카드 자리로 줄어든다 (슬라이드당 1개만) */
+  hero?: boolean;
   no?: string;
 };
 
@@ -57,6 +63,7 @@ export function KPIGrid({ props }: TplProps) {
           gap: GRID.gap,
         }}
       >
+        {cells.some((c) => c.hero) && <div className="kpi-veil" />}
         {cells.map((c, k) => (
           <B key={k} n={c.n} i={k} className="bento-cell" style={{ gridColumn: c.col, gridRow: c.row }}>
             <CellView c={c} />
@@ -76,15 +83,12 @@ function CellView({ c }: { c: Cell }) {
         <div className="glass kpi">
           <ExBadge />
           <div className="kpi-label">{c.label}</div>
-          <div className="kpi-value">
-            <CountUp value={c.value ?? 0} decimals={c.decimals ?? 0} prefix={c.prefix} active={shown} />
-            {c.unit && <span className="kpi-unit">{c.unit}</span>}
-          </div>
+          <KpiValue c={c} shown={shown} />
           <div className="kpi-foot">
             {c.delta && <span className="delta">{c.delta.startsWith('+') ? '▲ ' : ''}<Txt>{c.delta}</Txt></span>}
             {c.hint && <span className="kpi-hint"><Txt>{c.hint}</Txt></span>}
           </div>
-          {c.spark && h > 220 && (
+          {c.spark && h >= 320 && (
             <div className="kpi-spark">
               <Sparkline values={c.spark} on={shown} width={Math.min(w - 64, 360)} height={64} />
             </div>
@@ -93,7 +97,7 @@ function CellView({ c }: { c: Cell }) {
       );
     case 'chart': {
       const cw = w - 56;
-      const chh = h - 120;
+      const chh = h - 130;
       return (
         <div className="glass chart-card">
           <ExBadge />
@@ -107,8 +111,16 @@ function CellView({ c }: { c: Cell }) {
     case 'image':
       return (
         <div className="glass img-card">
-          <img className="product pop" src={IMG[c.img!]} alt="" />
-          <div className="img-caption caption">{c.caption}</div>
+          <div className="img-halo" />
+          {c.lineup ? (
+            <ProductLineup heroH={Math.min(470, h * 0.62)} className="img-lineup" />
+          ) : (
+            <img className="product pop" src={IMG[c.img!]} alt="" style={{ height: Math.min(h * 0.74, 560) }} />
+          )}
+          <div className="img-caption">
+            <b>{c.caption}</b>
+            {c.lineup && <span>로즈마리 스칼프 라인 5종 중 주력</span>}
+          </div>
         </div>
       );
     case 'photo':
@@ -144,6 +156,47 @@ function CellView({ c }: { c: Cell }) {
     default:
       return <PH label={c.label} hint={c.hint} className="fill" />;
   }
+}
+
+/** KPI 숫자. hero면 "큰 숫자의 순간": 가운데에서 크게 세고 → 카드 안 제자리로 줄어든다 (FLIP) */
+function KpiValue({ c, shown }: { c: Cell; shown: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { delay } = useBuild();
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !c.hero || !shown) return;
+    const cell = el.closest('.bento-cell') as HTMLElement | null;
+    const stage = el.closest('.overlay-root') as HTMLElement | null;
+    if (!cell || !stage) return;
+    const sr = stage.getBoundingClientRect();
+    const k = sr.width / 1920 || 1; // 화면 px → 스테이지 px
+    const r = el.getBoundingClientRect();
+    const S = 2.5;
+    const dx = (sr.left + sr.width / 2 - (r.left + r.width / 2)) / k;
+    const dy = (sr.top + sr.height * 0.5 - (r.top + r.height / 2)) / k;
+    const d0 = delay * 0.6 + 0.1;
+    cell.style.zIndex = '5';
+    const tl = gsap.timeline({ onComplete: () => void (cell.style.zIndex = '') });
+    tl.fromTo(el, { x: dx, y: dy, scale: S * 0.9, autoAlpha: 0 }, { scale: S, autoAlpha: 1, duration: 0.5, ease: 'power2.out' }, d0);
+    tl.to(el, { x: 0, y: 0, scale: 1, duration: 0.95, ease: 'expo.inOut' }, d0 + 1.45);
+    const veil = cell.parentElement?.querySelector('.kpi-veil') as HTMLElement | null;
+    if (veil) {
+      tl.fromTo(veil, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, d0);
+      tl.to(veil, { autoAlpha: 0, duration: 0.7 }, d0 + 1.5);
+    }
+    return () => {
+      tl.kill();
+      gsap.set(el, { clearProps: 'transform,opacity,visibility' });
+      cell.style.zIndex = '';
+      if (veil) gsap.set(veil, { autoAlpha: 0 });
+    };
+  }, [shown, c.hero]);
+  return (
+    <div ref={ref} className={`kpi-value ${c.hero ? 'kpi-hero' : ''}`}>
+      <CountUp value={c.value ?? 0} decimals={c.decimals ?? 0} prefix={c.prefix} active={shown} duration={c.hero ? 1.5 : 1.2} />
+      {c.unit && <span className="kpi-unit">{c.unit}</span>}
+    </div>
+  );
 }
 
 function Legend({ series }: { series: Series[] }) {

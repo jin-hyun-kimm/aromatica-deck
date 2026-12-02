@@ -85,7 +85,7 @@ export function LineChart({
   annotations?: { i: number; n: number; text: string }[];
   yMin?: number;
 }) {
-  const m = { t: 24, r: 28, b: 52, l: 64 };
+  const m = { t: 24, r: 92, b: 52, l: 64 }; // 오른쪽 여백 = 선 끝의 값 라벨 자리
   const all = series.flatMap((s) => s.values);
   const x = scalePoint(labels, [m.l, width - m.r]).padding(0.1);
   const y = scaleLinear()
@@ -168,11 +168,16 @@ function SeriesPath({
     area()
       .curve(curveMonotoneX)
       .y0(baseY)(pts) ?? '';
+  const end = useRef<SVGGElement>(null);
   useDraw(p, drawn, si * 0.25);
   useFade(a, drawn && !!s.accent, 0.8);
+  useFade(end, drawn, 1.45 + si * 0.25);
+  const [ex, ey] = pts[pts.length - 1];
   return (
     <g>
       {s.accent && <path ref={a} d={ad} fill="url(#lc-area)" opacity={0} />}
+      {/* 강조 선은 뒤에 번지는 빛을 한 겹 깔아 "봐야 할 선"임을 알린다 */}
+      {s.accent && <path d={d} fill="none" stroke={color} strokeWidth={12} strokeLinecap="round" opacity={drawn ? 0.13 : 0} style={{ filter: 'blur(7px)', transition: 'opacity 1.2s 1.2s' }} />}
       <path
         ref={p}
         d={d}
@@ -184,6 +189,14 @@ function SeriesPath({
         strokeDasharray="1 1"
         strokeDashoffset={1}
       />
+      {/* 범례를 찾아 눈을 옮기지 않도록 선 끝에 값을 직접 붙인다 */}
+      <g ref={end} opacity={0}>
+        {s.accent && <circle className="end-pulse" cx={ex} cy={ey} r={7} fill={color} />}
+        <circle cx={ex} cy={ey} r={s.accent ? 7 : 5} fill={s.accent ? color : '#16241c'} stroke={color} strokeWidth={s.accent ? 0 : 2.5} />
+        <text x={ex + 16} y={ey} dominantBaseline="middle" className={`end-label ${s.accent ? 'hl' : ''}`}>
+          {fmt(s.values[s.values.length - 1])}
+        </text>
+      </g>
     </g>
   );
 }
@@ -226,6 +239,7 @@ export function HBarChart({
               height={rowH * 0.56}
               rx={8}
               fill={d.highlight ? C.accent : C.dim}
+              className={d.highlight ? 'bar-hl' : undefined}
               style={{ transformBox: 'fill-box', transformOrigin: 'left center' }}
             />
             <text x={labelW + x(d.value) + 14} y={rowH / 2} dominantBaseline="middle" className={`bar-value ${d.highlight ? 'hl' : ''}`}>
@@ -308,6 +322,8 @@ export function StackedBars({
                     height={Math.max(0, y0 - y1 - 2)}
                     rx={6}
                     fill={st.accent ? C.accent : si === 0 ? C.dim : 'rgba(168,184,160,0.35)'}
+                    className={st.accent && i === labels.length - 1 ? 'bar-hl' : undefined}
+                    opacity={st.accent && i < labels.length - 1 ? 0.55 + (0.45 * i) / Math.max(1, labels.length - 1) : 1}
                   />
                 );
               })}

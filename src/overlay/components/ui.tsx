@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import type { Slide } from '../../deck/types';
 import { chapters } from '../../deck/slides';
 import { goToId } from '../../engine/transitions';
+import { IMG, LINEUP } from '../../assets/manifest';
 
 // ───────────────── 빌드 컨텍스트 ─────────────────
 type BuildCtx = { build: number; delay: number; slide: Slide };
@@ -27,6 +28,7 @@ export function B({
   n = 0,
   i = 0,
   from = 'up',
+  spotlight = true,
   className,
   style,
   children,
@@ -34,21 +36,28 @@ export function B({
   n?: number;
   i?: number;
   from?: keyof typeof OFFSETS;
+  /** false면 스포트라이트(앞 단계 물러남) 대상에서 뺀다 */
+  spotlight?: boolean;
   className?: string;
   style?: CSSProperties;
   children?: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const { build, delay } = useBuild();
+  const { build, delay, slide } = useBuild();
   const visible = build >= n;
   const first = useRef(true);
+  // 스포트라이트 빌드: 방금 나온 단계만 또렷하게, 앞 단계는 한 발 물러난다.
+  // 마지막 단계에서는 모두 다시 밝아져 전체 그림이 보인다 (빌드 1개짜리 슬라이드는 해당 없음).
+  const receded = spotlight && n >= 1 && n < build && build < slide.builds;
+  const focused = spotlight && n >= 1 && n === build && slide.builds >= 2;
+  const rest = receded ? 0.5 : 1;
 
   useLayoutEffect(() => {
     const el = ref.current!;
     gsap.set(el, { autoAlpha: 0, filter: 'blur(8px)', ...OFFSETS[from] });
     if (visible) {
       gsap.to(el, {
-        autoAlpha: 1,
+        autoAlpha: rest,
         x: 0,
         y: 0,
         scale: 1,
@@ -71,12 +80,12 @@ export function B({
     const el = ref.current!;
     gsap.killTweensOf(el);
     if (visible)
-      gsap.to(el, { autoAlpha: 1, x: 0, y: 0, scale: 1, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out', delay: i * 0.07 });
+      gsap.to(el, { autoAlpha: rest, x: 0, y: 0, scale: receded ? 0.985 : 1, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out', delay: receded ? 0 : i * 0.07 });
     else gsap.to(el, { autoAlpha: 0, filter: 'blur(6px)', ...OFFSETS[from], duration: 0.3, ease: 'power2.in' });
-  }, [visible]);
+  }, [visible, receded]);
 
   return (
-    <div ref={ref} className={className} style={style}>
+    <div ref={ref} className={`${className ?? ''}${focused ? ' b-focus' : ''}${receded ? ' b-receded' : ''}`} style={style}>
       {children}
     </div>
   );
@@ -350,5 +359,48 @@ export function LeafIcon({ size = 28, filled = true }: { size?: number; filled?:
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+
+// ───────────────── 제품 라인업 (주인공 1 + 조연 4) ─────────────────
+/**
+ * 루트 인핸서를 가운데 앞에, 나머지 로즈마리 라인을 양옆 뒤에 세운다.
+ *  - card: 카드 안에 들어가는 작은 구성 (조연은 어둡게 물러남)
+ *  - stage: 커버용 큰 구성 (모두 밝게, 바닥 반사, 이름표)
+ * heroH = 주인공 표시 높이(px). 조연은 실제 크기 비율을 유지한 채 back 배율만큼 작아진다.
+ */
+export function ProductLineup({
+  heroH = 440,
+  back = 0.72,
+  variant = 'card',
+  n = 0,
+  className,
+}: {
+  heroH?: number;
+  back?: number;
+  variant?: 'card' | 'stage';
+  n?: number;
+  className?: string;
+}) {
+  const hero = LINEUP.find((it) => it.hero)!;
+  const k = heroH / hero.h;
+  const mid = LINEUP.findIndex((it) => it.hero);
+  return (
+    <div className={`lineup lineup-${variant} ${className ?? ''}`}>
+      {LINEUP.map((it, i) => {
+        const h = Math.round(it.h * k * (it.hero ? 1 : back));
+        return (
+          <B key={it.key} n={n} i={it.hero ? 0 : 1 + Math.abs(i - mid)} from="up" className={`lu-item ${it.hero ? 'hero' : ''}`}>
+            <img src={IMG[it.key]} alt={it.name} style={{ height: h, width: Math.round((h * it.w) / it.h) }} />
+            {variant === 'stage' && (
+              <div className="lu-name">
+                <b>{it.name}</b>
+                <span>{it.size}</span>
+              </div>
+            )}
+          </B>
+        );
+      })}
+    </div>
   );
 }

@@ -31,14 +31,14 @@ function SqueezeDrop() {
   const mat = useMemo(
     () =>
       new THREE.MeshPhysicalMaterial({
-        color: '#FBF8DC',
+        color: '#F1FAEF',
         transmission: 1,
         thickness: 0.6,
         roughness: 0.02,
         ior: 1.36,
-        attenuationColor: new THREE.Color('#D8CF6E'),
+        attenuationColor: new THREE.Color('#A6D3AC'),
         attenuationDistance: 0.8,
-        emissive: new THREE.Color('#B5AE4E'),
+        emissive: new THREE.Color('#6FA67B'),
         emissiveIntensity: 0.25,
         clearcoat: 1,
         envMapIntensity: 1.6,
@@ -171,8 +171,19 @@ function DotMapUS({ position = [0, 0.2, -1.6] as [number, number, number], width
       }),
     [],
   );
-  useFrame(({ clock }) => {
+  // 데이터 슬라이드에서는 지도가 카드·차트 뒤에서 어른거리지 않게 점을 작고 어둡게 물린다
+  const slide = useViewSlide();
+  const calm = useRef(0);
+  const base = useMemo(() => ({ dot: 5.2 * gl.getPixelRatio(), pin: 16 * gl.getPixelRatio(), c: new THREE.Color('#8FA287'), dark: new THREE.Color('#2C3B31'), pc: new THREE.Color('#D4D06A'), pdark: new THREE.Color('#5A5B36') }), [gl]);
+  useFrame(({ clock }, dt) => {
     pinMat.uniforms.uT.value = clock.elapsedTime;
+    const want = (slide.dim ?? 0) >= 0.5 ? 1 : slide.template === 'KeyMessage' ? 0.6 : 0;
+    calm.current += (want - calm.current) * Math.min(1, dt * 2.5);
+    const k = calm.current;
+    mat.uniforms.uSize.value = base.dot * (1 - 0.45 * k);
+    (mat.uniforms.uC.value as THREE.Color).copy(base.c).lerp(base.dark, k);
+    pinMat.uniforms.uSize.value = base.pin * (1 - 0.6 * k);
+    (pinMat.uniforms.uC.value as THREE.Color).copy(base.pc).lerp(base.pdark, k);
   });
   return (
     <group position={position} rotation-x={-0.18}>
@@ -244,142 +255,10 @@ export function MarketScene() {
   );
 }
 
-// ═════════════════ Capability (챕터 2) — 로즈마리 가지 매크로 + 잎맥 빛 ═════════════════
-function Sprig() {
-  const { curve, stem, needles, glow } = useMemo(() => {
-    const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-4.2, -1.5, -0.4),
-      new THREE.Vector3(-2.2, -0.6, 0.1),
-      new THREE.Vector3(0, -0.15, 0.2),
-      new THREE.Vector3(2.2, 0.55, 0),
-      new THREE.Vector3(4.4, 1.5, -0.5),
-    ]);
-    const stem = new THREE.TubeGeometry(curve, 200, 0.05, 10, false);
-    const glow = new THREE.TubeGeometry(curve, 200, 0.07, 10, false);
-    // 바늘잎 배치 (마주나기, 끝으로 갈수록 짧게)
-    const needles: { pos: THREE.Vector3; quat: THREE.Quaternion; len: number }[] = [];
-    const up = new THREE.Vector3(0, 1, 0);
-    for (let i = 0; i < 64; i++) {
-      const t = 0.03 + (i / 64) * 0.94;
-      const p = curve.getPointAt(t);
-      const tan = curve.getTangentAt(t);
-      const side = new THREE.Vector3().crossVectors(tan, new THREE.Vector3(0, 0, 1)).normalize();
-      for (const sgn of [1, -1]) {
-        const ang = THREE.MathUtils.degToRad(48 + Math.random() * 14);
-        const dir = tan
-          .clone()
-          .multiplyScalar(Math.cos(ang))
-          .addScaledVector(side, sgn * Math.sin(ang))
-          .add(new THREE.Vector3(0, 0, (Math.random() - 0.3) * 0.5))
-          .normalize();
-        const len = 0.95 - t * 0.45 + (Math.random() - 0.5) * 0.12;
-        const quat = new THREE.Quaternion().setFromUnitVectors(up, dir);
-        needles.push({ pos: p.clone().addScaledVector(dir, len / 2), quat, len });
-      }
-    }
-    return { curve, stem, needles, glow };
-  }, []);
-
-  const needleGeo = useMemo(() => {
-    const g = new THREE.CylinderGeometry(0.012, 0.038, 1, 6, 1);
-    g.scale(1, 1, 0.42);
-    return g;
-  }, []);
-  const needleMat = useMemo(
-    () =>
-      new THREE.MeshPhysicalMaterial({
-        color: '#3E6A44',
-        roughness: 0.42,
-        sheen: 0.6,
-        sheenColor: new THREE.Color('#A9CDA4'),
-        clearcoat: 0.35,
-        clearcoatRoughness: 0.4,
-        envMapIntensity: 0.9,
-      }),
-    [],
-  );
-  const stemMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#5E7B4B', roughness: 0.6 }), []);
-  const inst = useRef<THREE.InstancedMesh>(null);
-  useMemo(() => {
-    requestAnimationFrame(() => {
-      const m = inst.current;
-      if (!m) return;
-      const m4 = new THREE.Matrix4();
-      needles.forEach((n, i) => {
-        m4.compose(n.pos, n.quat, new THREE.Vector3(1, n.len, 1));
-        m.setMatrixAt(i, m4);
-      });
-      m.instanceMatrix.needsUpdate = true;
-    });
-  }, [needles]);
-
-  // 잎맥(줄기)을 따라 흐르는 빛 — uv.x = 줄기 방향
-  const glowMat = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        uniforms: { uHead: { value: 0 }, uC: { value: new THREE.Color('#E3E08A') } },
-        vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-        fragmentShader: `uniform float uHead; uniform vec3 uC; varying vec2 vUv;
-          void main(){ float d = vUv.x - uHead; float band = exp(-d*d*900.0); float trail = smoothstep(-0.35,0.0,d)*step(d,0.0)*0.35;
-            float a = band + trail; gl_FragColor = vec4(uC*a, a); }`,
-      }),
-    [],
-  );
-  const slide = useViewSlide();
-  const build = useDeck((s) => s.view.build);
-  const head = useRef(0);
-  useFrame(({ clock }, dt) => {
-    // flow 슬라이드: 빌드마다 노드 위치까지 빛이 이동 / 그 외: 천천히 반복
-    let target: number;
-    if (slide.shot === 'flow') target = [0, 0.1, 0.37, 0.64, 0.92][Math.min(4, build)];
-    else target = (clock.elapsedTime * 0.08) % 1.3;
-    if (slide.shot === 'flow') head.current += (target - head.current) * Math.min(1, dt * 2.5);
-    else head.current = target;
-    glowMat.uniforms.uHead.value = head.current;
-  });
-
-  return (
-    <group rotation={[0.25, -0.15, 0.08]}>
-      <mesh geometry={stem} material={stemMat} />
-      <mesh geometry={glow} material={glowMat} />
-      <instancedMesh ref={inst} args={[needleGeo, needleMat, needles.length]} frustumCulled={false} />
-      <Dew curve={curve} />
-    </group>
-  );
-}
-
-/** 잎 위의 작은 물방울 (공식 사진의 기포 느낌) */
-function Dew({ curve }: { curve: THREE.CatmullRomCurve3 }) {
-  const ref = useRef<THREE.InstancedMesh>(null);
-  const n = 28;
-  const mat = useMemo(
-    () => new THREE.MeshPhysicalMaterial({ color: '#E3ECD8', roughness: 0.02, clearcoat: 1, transparent: true, opacity: 0.55, envMapIntensity: 2.2 }),
-    [],
-  );
-  useMemo(() => {
-    requestAnimationFrame(() => {
-      const m = ref.current;
-      if (!m) return;
-      const m4 = new THREE.Matrix4();
-      for (let i = 0; i < n; i++) {
-        const p = curve.getPointAt(Math.random());
-        p.add(new THREE.Vector3((Math.random() - 0.5) * 1.4, (Math.random() - 0.5) * 1.2, 0.25 + Math.random() * 0.3));
-        const s = 0.025 + Math.random() * 0.06;
-        m4.compose(p, new THREE.Quaternion(), new THREE.Vector3(s, s, s));
-        m.setMatrixAt(i, m4);
-      }
-      m.instanceMatrix.needsUpdate = true;
-    });
-  }, [curve]);
-  return (
-    <instancedMesh ref={ref} args={[undefined, mat, n]} frustumCulled={false}>
-      <sphereGeometry args={[1, 16, 12]} />
-    </instancedMesh>
-  );
-}
+// ═════════════════ Capability (챕터 2) ═════════════════
+// 예전의 절차적 로즈마리 가지(원통 바늘잎·이슬)는 뺐다 — 사진이 아닌 식물 모형은 플라스틱처럼 보인다.
+// 커버는 실제 제품 라인업(오버레이 ProductLineup)이, 2-4 흐름도는 오버레이의 빛나는 선이 맡는다.
+// 3D는 은은한 백라이트와 잎, 그리고 2→3 전환의 거품만 그린다.
 
 // ═════════════════ 2→3: 거품이 아래에서 폭발적으로 차오름 (§6.2, §5.2 FoamBubbles) ═════════════════
 function FoamBubbles() {
@@ -431,86 +310,183 @@ export function CapabilityScene() {
   return (
     <group>
       <BackGlow position={[0, 0.3, -3.5]} scale={[18, 11]} color="#5E7C52" strength={0.45} />
-      <Float speed={0.8} rotationIntensity={0.08} floatIntensity={0.25}>
-        <Sprig />
-      </Float>
       <FoamBubbles />
       <LeafParticles count={70} center={[0, 0.5, -4.5]} />
     </group>
   );
 }
 
-// ═════════════════ Bottleneck (챕터 3) — 병 단면 + 목에서 정체되는 입자 ═════════════════
+// ═════════════════ Bottleneck (챕터 3) — 몸통에서 올라온 흐름이 목에서 막히는 장면 ═════════════════
+// 입자의 길: 몸통(위로) → 목 → 펌프 대 → 노즐(왼쪽) → 분사.
+//  · 흐름이 뚫려 있을 때: 노즐 끝에서 빛나는 안개가 힘차게 뿜어져 나온다 (역량 → 성과)
+//  · 정체(3-7 빌드 3~, 3-8): 대부분이 목 아래에 붉게 쌓이고, 분사는 가는 한 줄기만 남는다
+const NECK = P.neckTop;
+const HEAD_Y = (P.nozzle.top + P.nozzle.bottom) / 2;
+const RISE = HEAD_Y - NECK; // 목 → 헤드
+const REACH = P.nozzle.reach; // 헤드 → 노즐 끝
+const SPRAY = 0.5; // 노즐 끝 → 사라질 때까지 (정규화 길이)
+
 function FlowParticles() {
   const quality = useDeck((s) => s.quality);
-  const n = quality === 'high' ? 1400 : 800;
+  const n = quality === 'high' ? 1500 : 850;
   const slide = useViewSlide();
   const build = useDeck((s) => s.view.build);
   const { gl } = useThree();
   const data = useMemo(() => {
-    const y = new Float32Array(n);
+    const s = new Float32Array(n); // 길 위의 위치
     const a = new Float32Array(n);
     const rf = new Float32Array(n);
+    const jam = new Float32Array(n); // 정체 때 멈춰 서는 높이
+    const sp = new Float32Array(n * 2); // 분사 방향 퍼짐
     for (let i = 0; i < n; i++) {
-      y[i] = Math.random() * P.neckTop;
+      s[i] = Math.random() * (i % 5 >= 3 ? 0.5 : NECK); // 잔잔한 입자는 몸통 안에서만 시작 (한 줄로 뭉치지 않게)
       a[i] = Math.random() * Math.PI * 2;
       rf[i] = Math.sqrt(Math.random()) * 0.82;
+      jam[i] = NECK - 0.012 - Math.pow(Math.random(), 1.7) * 0.15;
+      sp[i * 2] = (Math.random() - 0.5) * 2;
+      sp[i * 2 + 1] = (Math.random() - 0.5) * 2;
     }
-    return { y, a, rf };
+    return { s, a, rf, jam, sp };
   }, [n]);
   const geo = useMemo(() => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     g.setAttribute('aHot', new THREE.BufferAttribute(new Float32Array(n), 1));
+    g.setAttribute('aFade', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1));
     return g;
   }, [n]);
   const mat = useMemo(
     () =>
       new THREE.ShaderMaterial({
-        uniforms: { uSize: { value: 7 * gl.getPixelRatio() }, uA: { value: new THREE.Color('#D4D06A') }, uB: { value: new THREE.Color('#D9644A') }, uAlert: { value: 0 } },
-        vertexShader: `attribute float aHot; varying float vHot; uniform float uSize; void main(){ vHot=aHot; vec4 mv=modelViewMatrix*vec4(position,1.); gl_PointSize=uSize*(6.0/-mv.z); gl_Position=projectionMatrix*mv; }`,
-        fragmentShader: `uniform vec3 uA; uniform vec3 uB; uniform float uAlert; varying float vHot; void main(){ vec2 p=gl_PointCoord-.5; if(dot(p,p)>.25) discard; vec3 c = mix(uA,uB,vHot*uAlert); gl_FragColor=vec4(c,1.);
+        uniforms: { uSize: { value: 6.4 * gl.getPixelRatio() }, uA: { value: new THREE.Color('#E6E38C') }, uB: { value: new THREE.Color('#F0704F') }, uAlert: { value: 0 } },
+        vertexShader: `attribute float aHot; attribute float aFade; varying float vHot; varying float vFade; uniform float uSize;
+          void main(){ vHot=aHot; vFade=aFade; vec4 mv=modelViewMatrix*vec4(position,1.); gl_PointSize=uSize*(0.7+0.5*aFade)*(6.0/-mv.z); gl_Position=projectionMatrix*mv; }`,
+        fragmentShader: `uniform vec3 uA; uniform vec3 uB; uniform float uAlert; varying float vHot; varying float vFade;
+          void main(){ vec2 p=gl_PointCoord-.5; float d=dot(p,p)*4.0; if(d>1.0) discard;
+            float a = (1.0-d); a = a*a*0.62*vFade;
+            vec3 c = mix(uA,uB,vHot*uAlert); gl_FragColor=vec4(c*a,a);
 #include <colorspace_fragment>
 }`,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        depthTest: false, // 초록 펌프 속을 지나는 흐름도 비쳐 보이게 (X-ray 느낌)
       }),
     [],
   );
   const alert = useRef(0);
   const speed = useRef(0.5);
-  useFrame((_, dtRaw) => {
+  useFrame(({ clock }, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
+    const t = clock.elapsedTime;
     const onNeck = slide.id === '3-7';
     const wantSpeed = onNeck ? (build >= 2 ? 1 : 0.06) : 0.45;
     const wantAlert = onNeck ? (build >= 3 ? 1 : 0) : slide.id === '3-8' ? 1 : 0;
     speed.current += (wantSpeed - speed.current) * Math.min(1, dt * 1.5);
     alert.current += (wantAlert - alert.current) * Math.min(1, dt * 1.2);
     mat.uniforms.uAlert.value = alert.current;
+    const jammed = alert.current > 0.5;
     const pos = geo.attributes.position.array as Float32Array;
     const hot = geo.attributes.aHot.array as Float32Array;
-    const shoulder = 0.56;
-    const neck = P.neckTop;
+    const fade = geo.attributes.aFade.array as Float32Array;
+    const shoulder = 0.5;
+    const H = BOTTLE_H;
     for (let i = 0; i < n; i++) {
-      let y = data.y[i];
-      // 몸통에서는 빠르게, 어깨~목으로 갈수록 느려져서 쌓인다 (정체)
-      const k = THREE.MathUtils.smoothstep(y, shoulder, neck);
-      const v = (0.32 * (1 - k) + 0.012 * k) * speed.current;
-      y += v * dt;
-      if (y > neck * 0.995) {
-        y = 0.01;
-        data.a[i] = Math.random() * Math.PI * 2;
+      let s = data.s[i];
+      const drifter = i % 5 >= 3; // 40%는 몸통에 머무는 잔잔한 입자 (몸통이 비어 보이지 않게)
+      const leaks = i % 26 === 0; // 정체 중에도 목을 통과하는 소수
+      if (s < NECK) {
+        const k = THREE.MathUtils.smoothstep(s, shoulder, NECK);
+        if (drifter) {
+          s += 0.03 * speed.current * dt;
+          if (s > shoulder) s = Math.random() * 0.03;
+        } else {
+          const stop = jammed && !leaks ? data.jam[i] : 9;
+          const v = (0.3 * (1 - k) + 0.1 * k) * speed.current;
+          s = Math.min(s + v * dt, stop);
+        }
+        data.a[i] += dt * 0.15 * speed.current;
+        const held = jammed && !drifter && !leaks && s >= data.jam[i] - 0.002;
+        const jit = held ? Math.sin(t * 9 + i) * 0.006 : 0;
+        const r = radiusAt(s) * H * 0.88 * data.rf[i];
+        pos[i * 3] = Math.cos(data.a[i]) * r;
+        pos[i * 3 + 1] = (s + jit) * H;
+        pos[i * 3 + 2] = Math.sin(data.a[i]) * r;
+        hot[i] = held ? 1 : k * 0.5;
+        fade[i] = 1;
+      } else {
+        // 목을 지난 입자: 대 → 노즐 → 분사
+        s += (s < NECK + RISE + REACH ? 0.55 : 0.42) * Math.max(0.25, speed.current) * dt;
+        const u = s - NECK;
+        if (u < RISE) {
+          const w = 0.012 * H * data.rf[i];
+          pos[i * 3] = Math.cos(data.a[i]) * w;
+          pos[i * 3 + 1] = (NECK + u) * H;
+          pos[i * 3 + 2] = Math.sin(data.a[i]) * w;
+          fade[i] = 0.7;
+        } else if (u < RISE + REACH) {
+          const w = 0.009 * H * data.rf[i];
+          pos[i * 3] = -(u - RISE) * H;
+          pos[i * 3 + 1] = HEAD_Y * H + Math.cos(data.a[i]) * w;
+          pos[i * 3 + 2] = Math.sin(data.a[i]) * w;
+          fade[i] = 0.7;
+        } else {
+          const q = (u - RISE - REACH) / SPRAY; // 0..1
+          const spread = (0.012 + q * 0.24) * H;
+          pos[i * 3] = -(REACH + q * SPRAY) * H;
+          pos[i * 3 + 1] = HEAD_Y * H + data.sp[i * 2] * spread - q * q * 0.1 * H;
+          pos[i * 3 + 2] = data.sp[i * 2 + 1] * spread;
+          fade[i] = Math.max(0, 1 - q * q) * 1.5;
+          if (q >= 1) {
+            s = 0.01;
+            data.a[i] = Math.random() * Math.PI * 2;
+          }
+        }
+        hot[i] = 0;
       }
-      data.y[i] = y;
-      data.a[i] += dt * 0.15 * speed.current;
-      const r = radiusAt(y) * BOTTLE_H * 0.9 * data.rf[i];
-      pos[i * 3] = Math.cos(data.a[i]) * r;
-      pos[i * 3 + 1] = y * BOTTLE_H;
-      pos[i * 3 + 2] = Math.sin(data.a[i]) * r;
-      hot[i] = k;
+      if (!drifter && s >= NECK && s < NECK + 1e-4) s = NECK + 1e-4;
+      data.s[i] = s;
     }
     geo.attributes.position.needsUpdate = true;
     geo.attributes.aHot.needsUpdate = true;
+    geo.attributes.aFade.needsUpdate = true;
   });
-  return <points geometry={geo} material={mat} frustumCulled={false} />;
+  return <points geometry={geo} material={mat} frustumCulled={false} renderOrder={9} />;
+}
+
+/** 목을 조이는 붉은 고리 — 정체가 시작되면 맥박처럼 뛴다 */
+function NeckRing() {
+  const slide = useViewSlide();
+  const build = useDeck((s) => s.view.build);
+  const ring = useRef<THREE.Mesh>(null);
+  const ripple = useRef<THREE.Mesh>(null);
+  const R = radiusAt(NECK - 0.02) * BOTTLE_H * 1.35;
+  const mk = () => new THREE.MeshBasicMaterial({ color: '#F0704F', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
+  const m1 = useMemo(mk, []);
+  const m2 = useMemo(mk, []);
+  const a = useRef(0);
+  useFrame(({ clock }, dt) => {
+    const want = (slide.id === '3-7' && build >= 3) || slide.id === '3-8' || fx.warm ? 1 : 0;
+    a.current += (want - a.current) * Math.min(1, dt * 2);
+    const t = clock.elapsedTime;
+    const beat = 0.5 + 0.5 * Math.sin(t * 4.2);
+    m1.opacity = a.current * (0.55 + 0.4 * beat);
+    const cyc = (t * 0.7) % 1;
+    m2.opacity = a.current * (1 - cyc) * 0.5;
+    if (ripple.current) ripple.current.scale.setScalar(1 + cyc * 1.1);
+    if (ring.current) ring.current.scale.setScalar(1 - 0.05 * beat * a.current);
+  });
+  const y = (NECK - 0.012) * BOTTLE_H;
+  return (
+    <group position={[0, y, 0]} rotation-x={Math.PI / 2}>
+      <mesh ref={ring} material={m1} renderOrder={10}>
+        <torusGeometry args={[R, 0.014, 12, 72]} />
+      </mesh>
+      <mesh ref={ripple} material={m2} renderOrder={10}>
+        <torusGeometry args={[R, 0.007, 8, 72]} />
+      </mesh>
+    </group>
+  );
 }
 
 // ═════════════════ 3→4: 병목에 막힌 방울이 부풀다가 터짐 (§6.2) ═════════════════
@@ -610,6 +586,7 @@ export function BottleneckScene() {
       <BackGlow position={[0, 1.6, -3]} scale={[12, 9]} color="#8E9A5E" strength={0.4} />
       <Bottle ghost rotationY={0.5} fill={0.92}>
         <FlowParticles />
+        <NeckRing />
         <NeckBurst />
       </Bottle>
       <LeafParticles count={50} tint="#A8B89C" />
@@ -622,8 +599,8 @@ const dropVert = `varying vec3 vN; varying vec3 vW; void main(){ vec4 wp=modelMa
 const dropFrag = `uniform vec3 uRim; varying vec3 vN; varying vec3 vW;
   void main(){ vec3 V=normalize(cameraPosition-vW); vec3 N=normalize(vN);
     float f=pow(1.0-max(dot(N,V),0.0),2.2);
-    vec3 L=normalize(vec3(-0.5,0.8,0.6)); vec3 Hh=normalize(L+V); float s=pow(max(dot(N,Hh),0.0),90.0)*1.4;
-    vec3 L2=normalize(vec3(0.7,-0.2,0.5)); float s2=pow(max(dot(N,normalize(L2+V)),0.0),40.0)*0.35;
+    vec3 L=normalize(vec3(-0.5,0.8,0.6)); vec3 Hh=normalize(L+V); float s=pow(max(dot(N,Hh),0.0),220.0)*0.55;
+    vec3 L2=normalize(vec3(0.7,-0.2,0.5)); float s2=pow(max(dot(N,normalize(L2+V)),0.0),60.0)*0.12;
     vec3 col=uRim*f*1.25 + vec3(s+s2);
     float a=clamp(f*0.9+s+s2+0.035,0.0,1.0);
     gl_FragColor=vec4(col,a);
@@ -638,15 +615,15 @@ const DROP_LAYOUT: Record<string, [number, number, number][]> = {
     [2.25, -1.45, 0.66],
   ], // 커버: 오른쪽에 삼각형으로 모임
   '4-1': [
-    [-3.2, 0, 1],
+    [-3.2, 0, 0],
     [0, 0, 0],
     [3.2, 0, 0],
-  ], // 아베다만
+  ], // 아베다: 제품은 오버레이의 선명한 컷으로 보여준다 (방울은 숨김)
   '4-2': [
     [-3.2, 0, 0],
-    [0, 0, 1],
+    [0, 0, 0],
     [3.2, 0, 0],
-  ], // 달바만
+  ], // 달바: 위와 같음
   '4-3': [
     [-3.2, -4, 0],
     [0, -4, 0],
@@ -662,6 +639,7 @@ const DROP_LAYOUT: Record<string, [number, number, number][]> = {
 function BrandDrop({ idx, img, rim, phase }: { idx: number; img: string; rim: string; phase: number }) {
   const tex = useTexture(img);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
   const aspect = (tex.image as HTMLImageElement | undefined) ? (tex.image as HTMLImageElement).width / (tex.image as HTMLImageElement).height : 0.45;
   const slide = useViewSlide();
   const layout = DROP_LAYOUT[slide.id]?.[idx] ?? [(idx - 1) * 3.2, 0, 1];
@@ -733,7 +711,7 @@ export function BenchmarkScene() {
       <BackGlow position={[0, 0.3, -3.2]} scale={[18, 10]} color="#7E7E58" strength={0.3} />
       <BrandDrop idx={0} img={IMG.avedaCutout} rim="#B8957F" phase={0} />
       <BrandDrop idx={1} img={IMG.dalbaCutout} rim="#C99A4B" phase={1.7} />
-      <BrandDrop idx={2} img={IMG.shampoo400Cutout} rim="#D4D06A" phase={3.1} />
+      <BrandDrop idx={2} img={IMG.rootEnhancer} rim="#D4D06A" phase={3.1} />
       <LeafParticles count={50} tint="#A8B89C" center={[0, 0, -5]} />
     </group>
   );
@@ -741,4 +719,4 @@ export function BenchmarkScene() {
 
 useTexture.preload(IMG.avedaCutout);
 useTexture.preload(IMG.dalbaCutout);
-useTexture.preload(IMG.shampoo400Cutout);
+useTexture.preload(IMG.rootEnhancer);

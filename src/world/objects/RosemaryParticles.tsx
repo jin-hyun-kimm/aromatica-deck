@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useDeck } from '../../engine/store';
+import { slides } from '../../deck/slides';
 
 /** 잎 텍스처 (알파 포함). 아래쪽이 잎자루, 위쪽이 잎끝 */
 function makeLeafTexture(): THREE.CanvasTexture {
@@ -149,6 +150,8 @@ export function LeafParticles({
   const m4 = useMemo(() => new THREE.Matrix4(), []);
   const q = useMemo(() => new THREE.Quaternion(), []);
   const e = useMemo(() => new THREE.Euler(), []);
+  // 데이터 슬라이드(dim ≥ 0.5)에서는 잎을 거의 다 거둔다 — 카드·차트 뒤가 어수선하지 않게 (6장 중 1장만 작게 남김)
+  const quiet = useRef(0);
   const pos = useMemo(() => new THREE.Vector3(), []);
   const scl = useMemo(() => new THREE.Vector3(), []);
 
@@ -157,6 +160,10 @@ export function LeafParticles({
     if (!m) return;
     const t = clock.elapsedTime;
     const d = Math.min(dt, 0.05);
+    const st = useDeck.getState();
+    const wantQuiet = (slides[st.view.index].dim ?? 0) >= 0.5 ? 1 : 0;
+    quiet.current += (wantQuiet - quiet.current) * Math.min(1, d * 2.2);
+    const qk = quiet.current;
     for (let i = 0; i < seeds.length; i++) {
       const s = seeds[i];
       // 천천히 내려앉으며 좌우로 흔들리고, 팔랑임(flutter)
@@ -167,7 +174,7 @@ export function LeafParticles({
       pos.set(center[0] + s.p.x + Math.sin(t * 0.25 + s.phase) * s.sway, center[1] + s.p.y, center[2] + s.p.z);
       e.set(s.rx + fl * 0.5, s.ry, s.rz + fl * 0.25);
       q.setFromEuler(e);
-      scl.setScalar(s.s);
+      scl.setScalar(s.s * (i % 6 === 0 ? 1 - 0.45 * qk : Math.max(0.0001, 1 - qk)));
       m4.compose(pos, q, scl);
       m.setMatrixAt(i, m4);
     }

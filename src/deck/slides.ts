@@ -88,7 +88,7 @@ export const slides: Slide[] = [
     dim: 0.55,
     props: {
       cells: [
-        { kind: 'kpi', n: 1, col: '1 / 5', row: '1 / 4', label: '미국 헤어케어 시장 규모', value: 18.4, decimals: 1, prefix: '$', unit: 'B', delta: '+4.2%', spark: [12, 13, 13.8, 14.9, 16.1, 17.2, 18.4], hint: 'Statista / Grand View Research' },
+        { kind: 'kpi', n: 1, hero: true, col: '1 / 5', row: '1 / 4', label: '미국 헤어케어 시장 규모', value: 18.4, decimals: 1, prefix: '$', unit: 'B', delta: '+4.2%', spark: [12, 13, 13.8, 14.9, 16.1, 17.2, 18.4], hint: 'Statista / Grand View Research' },
         { kind: 'kpi', n: 2, col: '1 / 5', row: '4 / 7', label: '두피케어 세그먼트 CAGR', value: 7.8, decimals: 1, unit: '%', delta: '2020–2025', spark: [3, 4, 4.5, 5.6, 6.4, 7.8], hint: '[리포트 이름]' },
         { kind: 'chart', n: 1, col: '5 / 13', row: '1 / 7', chart: 'line', title: '미국 두피케어 시장 규모 추이 (USD B)', labels: ['2019', '2020', '2021', '2022', '2023', '2024', '2025'], series: [{ name: '두피케어', values: [2.1, 2.3, 2.6, 2.9, 3.3, 3.6, 4.0], accent: true }, { name: '헤어케어 전체 (지수)', values: [2.4, 2.4, 2.6, 2.7, 2.8, 3.0, 3.1] }] },
         { kind: 'ph', n: 3, col: '1 / 13', row: '7 / 9', label: '해석 한 줄 — 시장이 커지는 이유', hint: '예: 두피를 "피부"로 보는 skinification 트렌드' },
@@ -180,7 +180,7 @@ export const slides: Slide[] = [
   },
 
   // ───────────────────────── 2. 내부 경쟁력 ─────────────────────────
-  { id: '2-0', chapter: 2, title: '아로마티카 내부 경쟁력', template: 'ChapterCover', scene: 'capability', shot: 'cover', builds: 0, dim: 0, props: { photo: 'rosemarySprig' } },
+  { id: '2-0', chapter: 2, title: '아로마티카 내부 경쟁력', template: 'ChapterCover', scene: 'capability', shot: 'cover', builds: 0, dim: 0, props: { photo: 'rosemarySprig', lineup: true } },
   {
     id: '2-1',
     chapter: 2,
@@ -192,8 +192,8 @@ export const slides: Slide[] = [
     dim: 0.6,
     props: {
       cells: [
-        { kind: 'image', n: 0, col: '1 / 5', row: '2 / 9', img: 'shampoo400Cutout', caption: 'Rosemary Scalp Scaling Shampoo 400ml' },
-        { kind: 'kpi', n: 1, col: '5 / 9', row: '1 / 5', label: '로즈마리 라인 매출', value: 214, unit: '억 원', delta: '+38%', spark: [80, 104, 131, 168, 214], hint: 'DART / IR 자료' },
+        { kind: 'image', n: 0, col: '1 / 5', row: '1 / 9', img: 'rootEnhancer', caption: 'Rosemary Root Enhancer 100ml', lineup: true },
+        { kind: 'kpi', n: 1, hero: true, col: '5 / 9', row: '1 / 5', label: '로즈마리 라인 매출', value: 214, unit: '억 원', delta: '+38%', spark: [80, 104, 131, 168, 214], hint: 'DART / IR 자료' },
         { kind: 'kpi', n: 1, col: '9 / 13', row: '1 / 5', label: '전체 매출 대비 비중', value: 31, unit: '%', delta: '+9%p', spark: [14, 17, 21, 26, 31], hint: '[계산 방식]' },
         { kind: 'chart', n: 2, col: '5 / 13', row: '5 / 9', chart: 'stacked', title: '제품 라인별 매출 구성 (억 원)', labels: years5, stacks: [{ name: '로즈마리 라인', values: [80, 104, 131, 168, 214], accent: true }, { name: '기타 라인', values: [310, 342, 380, 420, 470] }] },
       ],
@@ -291,7 +291,7 @@ export const slides: Slide[] = [
     dim: 0.6,
     props: {
       cells: [
-        { kind: 'photo', n: 0, col: '1 / 6', row: '1 / 9', img: 'capTop', caption: '"JOIN THE CIRCLE · RECYCLE WITH US" — 캡 윗면 / 100% Recycled PET' },
+        { kind: 'photo', n: 0, col: '1 / 6', row: '1 / 9', img: 'lineup', caption: '로즈마리 스칼프 라인 — 공식 패키지 컷' },
         { kind: 'kpi', n: 1, col: '6 / 10', row: '1 / 5', label: '재생 PET 사용 비율', value: 100, unit: '%', delta: '[적용 제품 범위]', hint: '[출처]' },
         { kind: 'ph', n: 1, col: '10 / 13', row: '1 / 5', label: '인증', hint: '[비건·EWG·B Corp 등]' },
         { kind: 'ph', n: 2, col: '6 / 10', row: '5 / 9', label: '리필 스테이션·회수 프로그램', hint: '[운영 매장 수·회수량]' },

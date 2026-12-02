@@ -170,7 +170,7 @@ export function Timeline({ props }: TplProps) {
 const BRANDS = [
   { key: 'aveda', name: 'AVEDA', product: 'Rosemary Mint Purifying Shampoo', img: IMG.avedaCutout, color: 'var(--c-aveda)' },
   { key: 'dalba', name: "d'Alba", product: 'Scalp Therapy Serum Shampoo', img: IMG.dalbaCutout, color: 'var(--c-dalba)' },
-  { key: 'aromatica', name: 'AROMATICA', product: 'Rosemary Scalp Scaling Shampoo', img: IMG.shampoo400Cutout, color: 'var(--c-aromatica)' },
+  { key: 'aromatica', name: 'AROMATICA', product: 'Rosemary Root Enhancer', img: IMG.rootEnhancer, color: 'var(--c-aromatica)' },
 ];
 
 export function Comparison({ props }: TplProps) {
@@ -216,9 +216,9 @@ export function Bottleneck({ props }: TplProps) {
     <>
       <Header />
       <svg className="leader-svg" width={1920} height={1080}>
-        {/* 3D 병 화면 좌표 (cameraShots.bottleneck.neck 기준): 몸통 왼쪽 가장자리 ≈ (861, 678), 목 오른쪽 ≈ (995, 417) */}
-        <path className={`leader ${build >= 1 ? 'on' : ''}`} d="M 640 640 C 740 640, 780 678, 852 678" pathLength={1} />
-        <path className={`leader alert ${build >= 3 ? 'on' : ''}`} d="M 1180 330 C 1100 330, 1060 417, 1002 417" pathLength={1} />
+        {/* 3D 병(루트 인핸서) 화면 좌표 (cameraShots.bottleneck.neck 기준): 몸통 왼쪽 가장자리 ≈ (854, 678), 목(칼라 바로 아래) 오른쪽 ≈ (1002, 438) */}
+        <path className={`leader ${build >= 1 ? 'on' : ''}`} d="M 640 640 C 740 640, 780 678, 850 678" pathLength={1} />
+        <path className={`leader alert ${build >= 3 ? 'on' : ''}`} d="M 1180 330 C 1110 330, 1090 438, 1006 438" pathLength={1} />
       </svg>
 
       <B n={1} from="left" className="bn-group" style={{ left: 120, top: 400, width: 520 }}>
@@ -245,7 +245,7 @@ export function Bottleneck({ props }: TplProps) {
         ))}
       </B>
 
-      <div className="bn-status" style={{ left: 1022, top: 452 }}>
+      <div className="bn-status" style={{ left: 1030, top: 486 }}>
         <span className={`bn-chip ${build === 2 ? 'on' : ''}`}>흐름 시작 ↑</span>
         <span className={`bn-chip alert ${build >= 3 ? 'on' : ''}`}>정체</span>
       </div>
@@ -269,6 +269,11 @@ export function BrandCase({ props }: TplProps) {
   return (
     <>
       <Header />
+      <B n={0} i={1} from="scale" className="brand-hero" style={{ left: 150, top: 232, width: 640, height: 560, ['--brand' as string]: color }}>
+        <div className="brand-halo" />
+        <div className="brand-ring" />
+        <img className="brand-hero-img" src={IMG[p.img]} alt={p.product} />
+      </B>
       <B n={0} i={2} from="up" className="brand-name-block" style={{ left: 120, top: 800 }}>
         <div className="brand-name en-serif" style={{ color }}>
           {p.name}
@@ -277,8 +282,7 @@ export function BrandCase({ props }: TplProps) {
       </B>
       <div className="brand-cards" style={{ left: 960, top: 250, width: 840 }}>
         {p.cards.map((c, k) => (
-          <B key={k} n={k + 1} from="right" className={`glass brand-card ${k === 0 ? 'first' : ''}`}>
-            {k === 0 && <img className="product brand-pop" src={IMG[p.img]} alt="" />}
+          <B key={k} n={k + 1} from="right" className="glass brand-card">
             <div className="brand-card-no en-serif" style={{ color }}>
               0{k + 1}
             </div>

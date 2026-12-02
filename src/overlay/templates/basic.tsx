@@ -1,7 +1,7 @@
 // Title · ChapterCover(+목차) · KeyMessage · Sources
 import { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { B, Split, Txt, Marquee, useBuild, LeafIcon } from '../components/ui';
+import { B, Split, Txt, Marquee, useBuild, LeafIcon, ProductLineup } from '../components/ui';
 import { chapters } from '../../deck/slides';
 import { IMG, IMAGE_SOURCES } from '../../assets/manifest';
 import { goToChapter } from '../../engine/transitions';
@@ -98,16 +98,17 @@ function OutlineNumber({ text }: { text: string }) {
 }
 
 export function ChapterCover({ slide, props }: TplProps) {
-  const p = props as { variant?: 'toc'; photo?: keyof typeof IMG };
+  const p = props as { variant?: 'toc'; photo?: keyof typeof IMG; lineup?: boolean };
   if (p.variant === 'toc') return <Toc />;
   const ch = chapters[slide.chapter];
   return (
     <>
       {p.photo && (
-        <B n={0} i={0} from="none" className="cover-photo">
+        <B n={0} i={0} from="none" className={`cover-photo ${p.lineup ? 'behind' : ''}`}>
           <img src={IMG[p.photo]} alt="" />
         </B>
       )}
+      {p.lineup && <ProductLineup variant="stage" heroH={312} back={1} className="cover-lineup" />}
       <div className="cover">
         <OutlineNumber text={ch.no} />
         <div className="cover-text">
@@ -185,13 +186,20 @@ export function KeyMessage({ slide, props }: TplProps) {
   const ch = chapters[slide.chapter];
   return (
     <div className={`km ${p.list ? 'km-list-mode' : ''}`}>
+      {/* 시네마틱 연출: 위아래 레터박스가 닫히고, 챕터 번호가 뒤에서 크게 떠오른 뒤 문장이 한 글자씩 올라온다 */}
+      <div className="km-bar top" />
+      <div className="km-bar bottom" />
+      <div className="km-ghost en-serif" aria-hidden>
+        {ch.no}
+      </div>
+      <div className="km-beam" aria-hidden />
       <B n={0} i={0}>
         <div className="eyebrow">
           <b>Key Message</b>&nbsp;&nbsp;·&nbsp;&nbsp;Chapter {ch.no}
         </div>
       </B>
       <p className="km-text">
-        <Split text={p.text} delay={0.15} stagger={0.03} />
+        <Split text={p.text} delay={0.55} stagger={0.038} />
       </p>
       {p.support && (
         <B n={1} className="km-support">

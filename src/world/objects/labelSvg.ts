@@ -1,39 +1,10 @@
-// SPEC §5.0-3 — 라벨은 사진을 자르지 않고 벡터로 다시 그린다 (현행 라벨: "Vegan formula" + 로즈마리 아이콘)
-// 기준 사진: assets/official/label-closeup.jpg. 폰트가 로드된 뒤에 호출해야 한다.
+// SPEC §5.0-3 — 라벨은 사진을 자르지 않고 벡터로 다시 그린다 (로즈마리 루트 인핸서 100ml 라벨)
+// 기준 사진: assets/official-v3/root-enhancer-100-main.jpg. 폰트가 로드된 뒤에 호출해야 한다.
 import * as THREE from 'three';
 
-const GREEN = '#1F6B39';
-const GREEN_HI = '#257542';
-const INK = '#F1EEDC';
-
-function sprigIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
-  ctx.save();
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = r * 0.07;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.stroke();
-  // 줄기 + 바늘잎 3쌍
-  ctx.lineWidth = r * 0.075;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(cx - r * 0.1, cy + r * 0.62);
-  ctx.quadraticCurveTo(cx + r * 0.05, cy, cx + r * 0.08, cy - r * 0.6);
-  ctx.stroke();
-  for (let i = 0; i < 3; i++) {
-    const t = 0.25 + i * 0.25;
-    const y = cy + r * 0.5 - t * r * 1.05;
-    const x = cx - r * 0.06 + t * r * 0.14;
-    const len = r * (0.46 - i * 0.09);
-    ctx.beginPath();
-    ctx.ellipse(x - len * 0.55, y - len * 0.25, len * 0.55, len * 0.16, -0.55, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(x + len * 0.55, y - len * 0.25, len * 0.55, len * 0.16, 0.55, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
+const GREEN = '#1C7439';
+const GREEN_HI = '#237D42';
+const INK = '#EDEFE4';
 
 /** aspect = 가로/세로 (원통에 감기는 호 길이 / 라벨 높이) */
 export function createLabelTexture(aspect: number, maxAnisotropy = 8): THREE.CanvasTexture {
@@ -74,20 +45,21 @@ export function createLabelTexture(aspect: number, maxAnisotropy = 8): THREE.Can
     (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${spacing}px`;
   };
 
-  set(500, H * 0.05, H * 0.012);
-  ctx.fillText('AROMATICA', cx + H * 0.006, H * 0.15);
+  /** 글자 간격을 조절해 실물 라벨과 같은 폭(라벨 폭 대비 비율)에 맞춘다 */
+  const fit = (text: string, weight: number, size: number, frac: number, y: number) => {
+    set(weight, size, 0);
+    const base = ctx.measureText(text).width;
+    const sp = (W * frac - base) / Math.max(1, text.length - 1);
+    set(weight, size, sp);
+    ctx.fillText(text, cx + sp / 2, y);
+  };
 
-  set(500, H * 0.098, H * 0.008);
-  ctx.fillText('ROSEMARY', cx + H * 0.004, H * 0.335);
-
-  set(400, H * 0.05, H * 0.006);
-  ctx.fillText('SCALP SCALING', cx, H * 0.445);
-  ctx.fillText('SHAMPOO', cx, H * 0.512);
-
-  sprigIcon(ctx, cx, H * 0.665, H * 0.052);
-
-  set(400, H * 0.042, H * 0.002);
-  ctx.fillText('Vegan formula', cx, H * 0.86);
+  // 실물 라벨(루트 인핸서 100ml) 실측 배치: 브랜드 → 라인 → 제품명 2줄 → 용량
+  fit('AROMATICA', 500, H * 0.06, 0.63, H * 0.208);
+  fit('ROSEMARY', 500, H * 0.102, 0.84, H * 0.417);
+  fit('ROOT', 500, H * 0.058, 0.235, H * 0.54);
+  fit('ENHANCER', 500, H * 0.058, 0.475, H * 0.612);
+  fit('Net 3.3 fl. oz. 100ml', 500, H * 0.04, 0.52, H * 0.833);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -100,6 +72,6 @@ export function createLabelTexture(aspect: number, maxAnisotropy = 8): THREE.Can
 
 // 개발 전용: Blender 파이프라인용 라벨 PNG 내보내기 — 콘솔에서 __labelPNG() → dataURL
 if (import.meta.env.DEV) {
-  (window as unknown as Record<string, unknown>).__labelPNG = (aspect = 0.802) =>
+  (window as unknown as Record<string, unknown>).__labelPNG = (aspect = 0.772) =>
     (createLabelTexture(aspect).image as HTMLCanvasElement).toDataURL('image/png');
 }

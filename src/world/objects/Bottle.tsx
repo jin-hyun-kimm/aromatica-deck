@@ -1,9 +1,8 @@
-// SPEC §5.1 — 실시간 3D 병 (750ml 펌프형). 제품 사진 실루엣(bottleProfile)으로 만든 lathe.
+// SPEC §5.1 — 실시간 3D 병 (로즈마리 루트 인핸서 100ml, 스프레이형). 제품 사진 실측 실루엣(bottleProfile)으로 만든 lathe.
 // 세 겹: 원액(투과) → 라벨(벡터 텍스처) → 병 껍질(반사·림라이트만, 깊이 미기록)
 import * as THREE from 'three';
 import { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { RoundedBox } from '@react-three/drei';
 import { bottleProfile as P } from './bottleProfile';
 import { createLabelTexture } from './labelSvg';
 import { fx, useDeck } from '../../engine/store';
@@ -92,7 +91,7 @@ function makeSweepMaterial() {
 function Bubbles({ fillRef, count }: { fillRef: React.MutableRefObject<number>; count: number }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   const mat = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: '#FFFDEA', roughness: 0.12, emissive: new THREE.Color('#CFC98A'), emissiveIntensity: 0.35 }),
+    () => new THREE.MeshStandardMaterial({ color: '#F6FFF4', roughness: 0.12, emissive: new THREE.Color('#A9D6B0'), emissiveIntensity: 0.35 }),
     [],
   );
   const seeds = useMemo(
@@ -102,7 +101,7 @@ function Bubbles({ fillRef, count }: { fillRef: React.MutableRefObject<number>; 
         a: Math.random() * Math.PI * 2,
         rf: 0.25 + Math.random() * 0.6,
         v: 0.012 + Math.random() * 0.025,
-        s: 0.012 + Math.random() * 0.022,
+        s: 0.006 + Math.random() * 0.011,
         w: Math.random() * 10,
       })),
     [count],
@@ -140,7 +139,7 @@ function Bubbles({ fillRef, count }: { fillRef: React.MutableRefObject<number>; 
 
 let labelTexCache: THREE.CanvasTexture | null = null;
 
-const PUMP_SPLIT = 0.845; // 칼라 위 = 눌리는 부분 (대 + 헤드)
+const PUMP_SPLIT = P.headFrom; // 이 위 = 눌리는 스프레이 헤드
 
 /** 노즐 끝 (병 로컬 좌표, 정면 기준) — 인트로→1 전환에서 방울이 맺히는 곳 */
 export const NOZZLE_TIP = new THREE.Vector3(
@@ -183,7 +182,7 @@ export function Bottle({ hero = false, fill, fillFrom, fillSpeed = 2.2, ghost = 
     const upper = pumpPts.filter(([, y]) => y >= PUMP_SPLIT);
     const pump = new THREE.LatheGeometry(v2([...lower, [0, lower[lower.length - 1][1]]]), 64);
     // 펌프 대는 칼라 속으로 이어져 있다 (가까이서 봐도 틈이 보이지 않게, 눌릴 때도 칼라 속으로 들어감)
-    const stemR = upper.find(([, y]) => y > PUMP_SPLIT + 0.01)?.[0] ?? 0.029;
+    const stemR = upper[0]?.[0] ?? 0.055;
     const pumpHead = new THREE.LatheGeometry(v2([[0, PUMP_SPLIT - 0.05], [stemR, PUMP_SPLIT - 0.05], ...upper]), 64);
     const bodyR = radiusAt((P.label!.top + P.label!.bottom) / 2) * H;
     const R = bodyR * 1.006;
@@ -204,29 +203,30 @@ export function Bottle({ hero = false, fill, fillFrom, fillSpeed = 2.2, ghost = 
     const labelTex = labelTexCache;
     return {
       liquid: new THREE.MeshPhysicalMaterial({
-        // 실물(공식 사진) 원액: 밝은 연두~크림 (#D5CB91~#E1D9BC). 어두운 배경에서도 밝게 보이도록 약한 자체발광
-        color: '#FBF8DC',
+        // 실물(공식 사진) 원액: 아주 옅은 민트 (#D7E8D7 안팎). 어두운 배경에서도 맑게 보이도록 약한 자체발광
+        color: '#F1FAEF',
         transmission: 1,
-        thickness: 1.4,
+        thickness: 1.0,
         roughness: 0.1,
         ior: 1.34,
-        attenuationColor: new THREE.Color('#DCD47A'),
-        attenuationDistance: 2.4,
-        emissive: new THREE.Color('#B5AE4E'),
-        emissiveIntensity: 0.22,
+        attenuationColor: new THREE.Color('#CBE8D0'),
+        attenuationDistance: 3.4,
+        emissive: new THREE.Color('#8DBE98'),
+        emissiveIntensity: 0.15,
         envMapIntensity: 0.9,
         clippingPlanes: [clip],
       }),
       surface: new THREE.MeshPhysicalMaterial({
-        color: '#E8E4A6',
+        color: '#D9EEDB',
         roughness: 0.08,
         transparent: true,
         opacity: 0.7,
-        emissive: new THREE.Color('#8D8A33'),
+        emissive: new THREE.Color('#5E9468'),
         emissiveIntensity: 0.25,
         envMapIntensity: 1.2,
       }),
-      label: new THREE.MeshStandardMaterial({ map: labelTex, roughness: 0.42, metalness: 0, envMapIntensity: 0.7 }),
+      // transparent: 투과(원액) 버퍼에 라벨이 찍히지 않게 한다 — 안 그러면 굴절된 라벨 글자가 병 양옆에 뒤집혀 비친다
+      label: new THREE.MeshStandardMaterial({ map: labelTex, roughness: 0.42, metalness: 0, envMapIntensity: 0.7, transparent: true }),
       // 병 껍질: 검은 바탕 + 강한 반사 + 가산 혼합 → 반사 하이라이트만 얹힌다 (유리/PET 느낌)
       shellReflect: new THREE.MeshPhysicalMaterial({
         color: '#000000',
@@ -249,12 +249,13 @@ export function Bottle({ hero = false, fill, fillFrom, fillSpeed = 2.2, ghost = 
       }),
       rim: makeRimMaterial('#E6F0D2', ghost ? 1.2 : 0.85),
       pump: new THREE.MeshPhysicalMaterial({ color: '#16703E', roughness: 0.34, clearcoat: 0.6, clearcoatRoughness: 0.25, envMapIntensity: 1.1 }),
-      tube: new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.16, roughness: 0.1, depthWrite: false }),
+      tube: new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.26, roughness: 0.1, depthWrite: false }),
+      hole: new THREE.MeshBasicMaterial({ color: '#06150c' }),
     };
   }, [g, ghost]);
 
   // high 품질에서는 원액 투과 해상도를 높인다
-  mats.liquid.thickness = quality === 'high' ? 1.4 : 1.2;
+  mats.liquid.thickness = quality === 'high' ? 1.0 : 0.9;
 
   const surface = useRef<THREE.Mesh>(null);
   const head = useRef<THREE.Group>(null);
@@ -278,7 +279,7 @@ export function Bottle({ hero = false, fill, fillFrom, fillSpeed = 2.2, ghost = 
     if (head.current) {
       const s = squeezing ? fx.squeeze : 0;
       const press = THREE.MathUtils.smoothstep(s, 0.1, 0.24) * (1 - THREE.MathUtils.smoothstep(s, 0.3, 0.46));
-      head.current.position.y = -press * 0.055 * H;
+      head.current.position.y = -press * 0.036 * H;
     }
     // 빛줄기: 7초마다 1.8초 동안 대각선으로 훑고 지나감
     if (hero) {
@@ -317,23 +318,15 @@ export function Bottle({ hero = false, fill, fillFrom, fillSpeed = 2.2, ghost = 
         <cylinderGeometry args={[0.022, 0.022, P.neckTop * H - 0.1, 12, 1, true]} />
       </mesh>
       {/* 원액 속 기포 (불투명 → 투과 버퍼에 들어가 원액을 통해 굴절되어 보임) */}
-      {hero && <Bubbles fillRef={fillRef} count={quality === 'high' ? 46 : 26} />}
+      {hero && <Bubbles fillRef={fillRef} count={quality === 'high' ? 22 : 12} />}
       {/* 라벨 */}
-      <mesh geometry={g.label} material={mats.label} position-y={g.labelY} />
+      <mesh geometry={g.label} material={mats.label} position-y={g.labelY} renderOrder={2} />
       {hero && <mesh geometry={g.label} material={sweep} position-y={g.labelY} renderOrder={6} />}
       {/* 펌프: 칼라(고정) + 대·헤드·노즐(눌림) */}
       <mesh geometry={g.pump} material={mats.pump} />
       <group ref={head}>
         <mesh geometry={g.pumpHead} material={mats.pump} />
-        {nz && (
-          <RoundedBox
-            args={[nz.reach * H, (nz.top - nz.bottom) * H * 0.95, (nz.top - nz.bottom) * H * 0.95]}
-            radius={0.03}
-            smoothness={3}
-            position={[(-nz.reach * H) / 2, ((nz.top + nz.bottom) / 2) * H - 0.01, 0]}
-            material={mats.pump}
-          />
-        )}
+        {nz && <Nozzle nz={nz} pump={mats.pump} hole={mats.hole} />}
       </group>
       {/* 병 껍질 */}
       <mesh geometry={g.shell} material={mats.shellTint} renderOrder={3} />
@@ -345,11 +338,48 @@ export function Bottle({ hero = false, fill, fillFrom, fillSpeed = 2.2, ghost = 
   );
 }
 
+/** 헤드 옆으로 뻗은 분사 노즐: 헤드에 박힌 받침 → 가는 관 → 굵은 팁(끝에 분사 구멍) */
+function Nozzle({ nz, pump, hole }: { nz: { top: number; bottom: number; reach: number }; pump: THREE.Material; hole: THREE.Material }) {
+  const cy = ((nz.top + nz.bottom) / 2) * H;
+  const tipR = ((nz.top - nz.bottom) / 2) * H;
+  const tubeR = tipR * 0.66;
+  const reach = nz.reach * H;
+  const tipLen = 0.062 * H;
+  const x0 = -0.03 * H; // 헤드 안쪽에서 시작
+  const tubeLen = reach - tipLen - -x0 + 0.01;
+  const geo = useMemo(() => {
+    // 팁: 관 쪽은 살짝 좁아지고 끝은 둥글린 원통 (lathe를 눕혀서 쓴다, 축 = +y → -x)
+    const pts = [
+      [tubeR, 0],
+      [tipR * 0.94, tipLen * 0.14],
+      [tipR, tipLen * 0.24],
+      [tipR, tipLen * 0.9],
+      [tipR * 0.9, tipLen],
+      [tipR * 0.5, tipLen],
+    ].map(([r, y]) => new THREE.Vector2(r, y));
+    return new THREE.LatheGeometry(pts, 40);
+  }, [tubeR, tipR, tipLen]);
+  return (
+    <group position={[0, cy, 0]}>
+      <mesh material={pump} position={[x0 - tubeLen / 2, 0, 0]} rotation-z={Math.PI / 2}>
+        <cylinderGeometry args={[tubeR, tubeR, tubeLen, 32]} />
+      </mesh>
+      <mesh material={pump} position={[-0.062 * H, 0, 0]} rotation-z={Math.PI / 2}>
+        <cylinderGeometry args={[tubeR * 1.25, tubeR * 1.5, 0.02 * H, 32]} />
+      </mesh>
+      <mesh geometry={geo} material={pump} position={[-(reach - tipLen), 0, 0]} rotation-z={Math.PI / 2} />
+      <mesh material={hole} position={[-reach + 0.004, 0, 0]} rotation-y={-Math.PI / 2}>
+        <circleGeometry args={[tipR * 0.52, 24]} />
+      </mesh>
+    </group>
+  );
+}
+
 /** 병 뒤의 은은한 백라이트 (불투명 — 원액 투과가 이 빛을 받아 연두로 빛난다) */
 export function BackGlow({
   position = [0, 1.6, -2.6],
   scale = [11, 9],
-  color = '#BDB868',
+  color = '#A9BE7C',
   strength = 0.5,
 }: {
   position?: [number, number, number];

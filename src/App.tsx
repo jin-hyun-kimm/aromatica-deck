@@ -21,6 +21,19 @@ function Scrim() {
   return <div className="layer scrim" style={{ opacity: started ? dim : 0 }} />;
 }
 
+/** 챕터별 빛·색 무드 — 20분 내내 같은 올리브 톤이 이어지지 않게, 챕터가 바뀌면 화면의 공기가 바뀐다 */
+function Mood() {
+  const chapter = useDeck((s) => slides[s.view.index].chapter);
+  const started = useDeck((s) => s.started);
+  return (
+    <div className="layer mood" data-chapter={started ? chapter : undefined}>
+      {[0, 1, 2, 3, 4, 5].map((c) => (
+        <i key={c} className={`mood-${c} ${started && c === chapter ? 'on' : ''}`} />
+      ))}
+    </div>
+  );
+}
+
 function SysToast() {
   const toast = useDeck((s) => s.toast);
   if (!toast) return null;
@@ -38,7 +51,7 @@ function Blackout() {
 
 function DebugPhoto() {
   const on = useDeck((s) => s.debugPhoto);
-  return on ? <img className="debug-photo" src={IMG.shampoo750Cutout} alt="원본 정면 사진 (Shift+D)" /> : null;
+  return on ? <img className="debug-photo" src={IMG.rootEnhancer} alt="원본 정면 사진 (Shift+D)" /> : null;
 }
 
 export function App() {
@@ -56,6 +69,7 @@ export function App() {
       {/* L1: Blender 프리렌더 시퀀스 (있을 때만 — 없으면 실시간 3D 연출이 그대로 보임) */}
       <ImageSequence name="squeeze" driver={() => (fx.key === '0>1' ? fx.squeeze : 0)} />
       <Scrim />
+      <Mood />
       <div className="layer vignette" />
       <Stage className="overlay-layer">
         <div ref={setOverlay} className="overlay-root">
