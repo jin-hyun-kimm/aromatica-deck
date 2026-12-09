@@ -80,7 +80,8 @@ export function Loader() {
         <div className="loader-keys caption">
           <span><kbd>→</kbd> 다음</span>
           <span><kbd>←</kbd> 이전</span>
-          <span><kbd>1</kbd>–<kbd>4</kbd> 챕터</span>
+          <span><kbd>1</kbd>–<kbd>5</kbd> 챕터</span>
+          <span><kbd>P</kbd> 발표자 창 · 대본 고치기</span>
           <span><kbd>B</kbd> 블랙</span>
           <span><kbd>F</kbd> 전체화면</span>
           <span><kbd>Q</kbd> 품질 ({s.quality})</span>

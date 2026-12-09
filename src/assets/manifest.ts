@@ -19,9 +19,33 @@ export const IMG = {
   rosemarySprig: asset('photos/rosemary-sprig.webp'), // 2장 커버
   foam: asset('photos/foam.webp'),
 
+  // 대본(1장 리뷰·4장 3사 비교)에 나오는 스칼프 스케일링 샴푸 — 사진으로만 쓴다 (3D 주인공은 루트 인핸서 그대로)
+  shampoo: asset('products/shampoo-400.webp'),
+  shampoo750: asset('products/shampoo-750-pump.webp'), // 현재 판매 중인 가장 큰 펌프 용기. 1L "제안 시안"의 참고용이지 1L 제품이 아니다
+  bodyScrub: asset('products/body-scrub.webp'), // 2장 업사이클링: 로즈마리 잎을 재투입한 인스피릿 슈가 바디 스크럽
+
   // 경쟁사 — 원본 그대로 (색 보정 금지)
-  avedaCutout: asset('brands/aveda-rosemary-mint-cutout.webp'),
-  dalbaCutout: asset('brands/dalba-cutout.webp'),
+  avedaCutout: asset('brands/aveda-rosemary-mint-cutout.webp'), // 250ml
+  aveda50: asset('brands/aveda-rosemary-mint-50ml.webp'),
+  aveda1L: asset('brands/aveda-rosemary-mint-1l.webp'),
+  dalbaCutout: asset('brands/dalba-cutout.webp'), // 스칼프 세럼 샴푸 — 대본에는 없는 제품. 화면을 다시 짤 때 dalbaMist 로 바꾼다
+  dalbaMist: asset('brands/dalba-first-spray-serum.webp'), // 화이트 트러플 퍼스트 스프레이 세럼 100ml (2026 리뉴얼 전 라벨)
+
+  // 2장 원료 조달 — 스페인 토타나 산지 방문 사진. 튀니지산 사진이 아니다: 캡션에 "토타나(스페인) 산지 방문"이라고 적을 것
+  sourcingHarvest: asset('photos/sourcing-harvest.webp'),
+  sourcingWild: asset('photos/sourcing-wild-rosemary.webp'),
+  sourcingStill: asset('photos/sourcing-still.webp'),
+  sourcingWorker: asset('photos/sourcing-distillery-worker.webp'),
+  sourcingProducts: asset('photos/sourcing-products-in-field.webp'),
+  // 2장 자체 추출·제조
+  factoryTanks: asset('photos/factory-mixing-tanks.webp'),
+  factoryLab: asset('photos/factory-lab.webp'),
+  factorySolar: asset('photos/factory-solar-roof.webp'),
+  extractionFlask: asset('photos/extraction-flask.webp'), // 달임 추출 연출 컷 (공장 현장 사진 아님)
+  // 5장 팝업 리필 부스의 근거 — 한국 매장의 실제 리필 스테이션
+  refillStation: asset('photos/refill-station.webp'), // 신사 플래그십
+  refillTap: asset('photos/refill-tap-hand.webp'), // 신사 플래그십, 병에 받는 손
+  refillStore: asset('photos/refill-store.webp'), // 스타필드 하남 매장 전경 — 현재 운영 여부 미확인, 매장명 없이 쓴다
 } as const;
 
 /**
@@ -46,4 +70,11 @@ export const IMAGE_SOURCES = [
   { what: '아로마티카 로고 (2026 리뉴얼 SVG)', src: 'AROMATICA 한국 공식몰 aromatica.co.kr' },
   { what: 'AVEDA Rosemary Mint Purifying Shampoo 250ml', src: '리테일러 제품 이미지 lookfantastic.com' },
   { what: "d'Alba Professional Scalp Therapy Serum Shampoo 275ml", src: "d'Alba 한국 공식몰 dalba.co.kr" },
+  { what: "d'Alba White Truffle First Spray Serum 100ml (2026 리뉴얼 전 라벨)", src: "d'Alba 한국 공식몰 dalba.co.kr" },
+  { what: 'AVEDA Rosemary Mint Purifying Shampoo 50ml · 1L', src: '리테일러 제품 이미지 lookfantastic.com' },
+  { what: '아로마티카 로즈마리 스칼프 스케일링 샴푸 400ml · 750ml 패키지 컷', src: 'AROMATICA 글로벌 공식몰 global.aromatica.co' },
+  { what: '아로마티카 인스피릿 슈가 바디 스크럽 바질&버가못 300g 패키지 컷, 로즈마리 달임 추출 사진', src: 'AROMATICA 한국 공식몰 aromatica.co.kr' },
+  { what: '스페인 토타나 로즈마리 산지·증류소 방문 사진', src: 'AROMATICA 공식 매거진 aromatica.co.kr/jointhecircle/magazine (no=111243)' },
+  { what: '생산 설비·연구실·태양광 지붕 사진', src: 'AROMATICA 기업 사이트 company.aromatica.co/smartfactory' },
+  { what: '리필 스테이션 사진 (신사 플래그십, 매장 전경)', src: 'AROMATICA 한국 공식몰 aromatica.co.kr/aromaticasinsa, /about' },
 ];

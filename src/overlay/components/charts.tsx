@@ -26,8 +26,9 @@ function useDraw(ref: React.RefObject<SVGPathElement | null>, on: boolean, delay
     const base = firstRun.current ? d0 : 0;
     firstRun.current = false;
     gsap.killTweensOf(el);
-    if (on) gsap.fromTo(el, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration, ease: 'power2.inOut', delay: base + delay });
-    else gsap.to(el, { strokeDashoffset: 1, duration: 0.3, ease: 'power2.in' });
+    // CSS 속성으로 넣으면 GSAP가 px 값을 반올림해 0 아니면 1로만 그려진다 → SVG 속성으로 넣는다
+    if (on) gsap.fromTo(el, { attr: { 'stroke-dashoffset': 1 } }, { attr: { 'stroke-dashoffset': 0 }, duration, ease: 'power2.inOut', delay: base + delay });
+    else gsap.to(el, { attr: { 'stroke-dashoffset': 1 }, duration: 0.3, ease: 'power2.in' });
   }, [on]);
 }
 
@@ -207,12 +208,14 @@ export function HBarChart({
   items,
   rowH = 64,
   drawn = true,
+  prefix = '',
   suffix = '',
 }: {
   width: number;
   items: { label: string; value: number; highlight?: boolean }[];
   rowH?: number;
   drawn?: boolean;
+  prefix?: string;
   suffix?: string;
 }) {
   const labelW = Math.min(300, width * 0.36);
@@ -243,6 +246,7 @@ export function HBarChart({
               style={{ transformBox: 'fill-box', transformOrigin: 'left center' }}
             />
             <text x={labelW + x(d.value) + 14} y={rowH / 2} dominantBaseline="middle" className={`bar-value ${d.highlight ? 'hl' : ''}`}>
+              {prefix}
               {d.value}
               {suffix}
             </text>
@@ -262,6 +266,7 @@ export function StackedBars({
   share,
   drawn = true,
   shareOn = false,
+  showTotal = false,
 }: {
   width: number;
   height: number;
@@ -270,6 +275,8 @@ export function StackedBars({
   share?: number[]; // % — 오른쪽 축
   drawn?: boolean;
   shareOn?: boolean;
+  /** 막대 위에 합계를 적는다 */
+  showTotal?: boolean;
 }) {
   const m = { t: 30, r: share ? 72 : 24, b: 52, l: 70 };
   const totals = labels.map((_, i) => stacks.reduce((s, st) => s + st.values[i], 0));
@@ -282,9 +289,11 @@ export function StackedBars({
   const g = useRef<SVGGElement>(null);
   const lp = useRef<SVGPathElement>(null);
   const dots = useRef<SVGGElement>(null);
+  const tot = useRef<SVGGElement>(null);
   useGrow(g, drawn, 'y', 0.1, 0.1);
   useDraw(lp, shareOn, 0.1, 1.3);
   useFade(dots, shareOn, 0.7);
+  useFade(tot, drawn && showTotal, 0.9);
   const linePts = share?.map((v, i) => [(x(labels[i]) ?? 0) + x.bandwidth() / 2, y2(v)] as [number, number]);
 
   return (
@@ -336,6 +345,14 @@ export function StackedBars({
           {l}
         </text>
       ))}
+      <g ref={tot} opacity={0}>
+        {showTotal &&
+          labels.map((l, i) => (
+            <text key={l} x={(x(l) ?? 0) + x.bandwidth() / 2} y={y(totals[i]) - 14} className="axis strong" textAnchor="middle">
+              {totals[i].toLocaleString('ko-KR', { maximumFractionDigits: 2 })}
+            </text>
+          ))}
+      </g>
       {linePts && (
         <>
           <path

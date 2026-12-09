@@ -5,32 +5,29 @@ import { B, CountUp, ExBadge, Header, LaterBanner, PH, RefChip, Txt, useBuild, u
 import { Sparkline, Waterfall as WaterfallChart, type WStep } from '../components/charts';
 import type { TplProps } from '../SlideView';
 
-// ═════════════════ FinancialTable (2-2) ═════════════════
+// ═════════════════ FinancialTable (부록 A-1) ═════════════════
 export function FinancialTable({ props }: TplProps) {
   const p = props as {
     unit: string;
     years: string[];
-    rows: { label: string; values: number[]; strong?: boolean }[];
+    rows: { label: string; values: (number | null)[]; strong?: boolean; decimals?: number; suffix?: string }[];
     highlight?: { row: number; col: number; note: string };
-    hint: string;
+    foot?: string;
   };
   const filled = useShown(1);
   const hl = useShown(2);
-  const cagr = (v: number[]) => ((Math.pow(v[v.length - 1] / v[0], 1 / (v.length - 1)) - 1) * 100).toFixed(1);
   return (
     <>
-      <Header right={<LaterBanner hint={p.hint} />} />
+      <Header />
       <B n={0} i={1} className="glass fin-card" style={{ left: 120, top: 262, width: 1680, height: 700 }}>
-        <ExBadge />
         <div className="fin-unit caption">(단위: {p.unit})</div>
-        <div className="fin-table" style={{ gridTemplateColumns: `320px repeat(${p.years.length}, 1fr) 200px` }}>
-          <div className="fin-th fin-left">계정과목</div>
+        <div className="fin-table" style={{ gridTemplateColumns: `360px repeat(${p.years.length}, 1fr)` }}>
+          <div className="fin-th fin-left">구분</div>
           {p.years.map((y) => (
             <div key={y} className="fin-th">
               {y}
             </div>
           ))}
-          <div className="fin-th">CAGR</div>
           {p.rows.map((r, ri) => (
             <Fragment key={r.label}>
               <div className={`fin-td fin-left ${r.strong ? 'strong' : ''}`}>{r.label}</div>
@@ -38,23 +35,20 @@ export function FinancialTable({ props }: TplProps) {
                 const isHl = hl && p.highlight?.row === ri && p.highlight?.col === ci;
                 return (
                   <div key={ci} className={`fin-td num ${r.strong ? 'strong' : ''} ${isHl ? 'hl' : ''}`}>
-                    {filled ? <CountUp value={v} active={filled} duration={1 + ri * 0.08} /> : <span className="fin-dash">—</span>}
+                    {filled && v != null ? <CountUp value={v} decimals={r.decimals ?? 0} suffix={r.suffix} active={filled} duration={1 + ri * 0.08} /> : <span className="fin-dash">—</span>}
                   </div>
                 );
               })}
-              <div className={`fin-td num cagr ${filled ? 'on' : ''}`}>{filled ? `${cagr(r.values)}%` : '—'}</div>
             </Fragment>
           ))}
         </div>
         {hl && p.highlight && (
           <div className="fin-note">
             <span className="fin-note-mark" />
-            <Txt>{p.highlight.note}</Txt>
+            {p.highlight.note}
           </div>
         )}
-        <div className="fin-src caption">
-          <Txt>[출처: DART 사업보고서 20XX, 연결 기준]</Txt>
-        </div>
+        {p.foot && <div className="fin-src caption">{p.foot}</div>}
       </B>
     </>
   );

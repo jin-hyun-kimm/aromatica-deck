@@ -41,7 +41,7 @@ export function Overview() {
                     </span>
                     <div>
                       <div className="ov-col-title">{c.title}</div>
-                      <div className="ov-col-sub">{c.presenter}</div>
+                      <div className="ov-col-sub">{c.en}</div>
                     </div>
                   </div>
                   <div className="ov-cards">

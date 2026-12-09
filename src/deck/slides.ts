@@ -1,52 +1,66 @@
 // SPEC §7.2 — 슬라이드 목록. 네비게이션·진행바·HUD가 모두 이 배열 하나를 읽는다.
-// 내용은 나중에 이 파일의 props를 직접 고친다.
-//  · '[ ... ]' 로 감싼 문자열 = 텍스트 플레이스홀더 (회색 이탤릭으로 표시)
-//  · 차트 숫자 = 전부 예시 데이터 (화면에 "예시 데이터" 배지가 붙는다)
-//  · later: true = v2 🆕 재무·기업 분석 자리 (태그 "회의 후 결정")
+// v4: 두 발표자의 대본(1·2·4장 / 3·5장)에 맞춰 내용을 전부 실제 수치로 채웠다.
+//  · 숫자는 대본과 공시(사업보고서 2025.12 · 분기보고서 2026.09) 기준. 화면마다 source(출처 띠)를 단다.
+//  · check = 아직 원자료로 확인하지 못한 점. 출처 띠 옆에 "확인 필요"로 표시된다.
+//  · notes = 발표자 창 대본. 빈 줄로 나눈 문단 하나가 클릭 한 번 (첫 문단 = 화면에 들어왔을 때).
+//  · 달러 금액은 money.ts 의 환율 하나로 원화 환산한다.
 import type { ChapterMeta, Slide } from './types';
+import { FX_SHORT, USD_KRW, joFromUsd, wonFromUsd } from './money';
 
 export const chapters: ChapterMeta[] = [
-  { id: 0, no: '00', title: '인트로', en: 'Intro', presenter: '[발표자 1]', keywords: [] },
+  { id: 0, no: '00', title: '인트로', en: 'Intro', keywords: [] },
   {
     id: 1,
     no: '01',
     title: '시장 기회 발견',
     en: 'Market Opportunity',
-    presenter: '[발표자 1]',
-    question: '[미국 두피케어 시장은 왜 지금 로즈마리에 주목하는가?]',
-    keywords: ['US Scalp Care', 'Rosemary', 'Search Trend', 'Plant-based', 'Reviews', 'Clean Beauty'],
+    question: '왜 지금, 미국 시장에서 로즈마리 헤어케어인가?',
+    keywords: ['US Hair & Scalp Care', 'Rosemary', 'Scalp Concerns', 'Functional Care', 'Amazon Reviews', 'Gen Z'],
   },
   {
     id: 2,
     no: '02',
     title: '아로마티카 내부 경쟁력',
     en: 'Internal Capability',
-    presenter: '[발표자 2]',
-    question: '[아로마티카는 이 기회를 잡을 역량을 갖추고 있는가?]',
-    keywords: ['Financials', 'Supply Chain', 'In-house Extraction', 'Capacity', 'Recycled PET', 'Vegan'],
+    question: '아로마티카는 이 기회를 잡을 내부 경쟁력을 갖추고 있는가?',
+    keywords: ['Rosemary Line', 'Steam Distillation', 'Osan Factory', 'Vertical Integration', 'Upcycling', 'Capacity'],
   },
   {
     id: 3,
     no: '03',
     title: '경쟁환경 및 핵심문제',
-    en: 'The Bottleneck',
-    presenter: '[발표자 3]',
-    question: '[역량은 충분한데, 왜 미국 성과로 이어지지 않는가?]',
-    keywords: ['Overseas Sales', 'Amazon', 'Costco', 'Ulta', 'SG&A', 'Bottleneck'],
+    en: 'Core Problem',
+    question: "미국에서의 성장은 '남는 매출'로 이어지고 있는가?",
+    keywords: ['Overseas Sales', 'Americas +101%', 'Amazon 86.2%', 'SG&A', 'Ad Efficiency', 'Cash Flow'],
   },
   {
     id: 4,
     no: '04',
-    title: '경쟁사 벤치마킹',
+    title: '경쟁사 비교 및 벤치마킹',
     en: 'Benchmarking',
-    presenter: '[발표자 4]',
-    question: '[먼저 자리 잡은 브랜드는 무엇이 달랐는가?]',
-    keywords: ['AVEDA', 'Rosemary Mint', "d'Alba", 'White Truffle', 'Ingredient Story', 'Distribution'],
+    question: '미국에서 성과를 내는 두 브랜드에서 무엇을 바로 가져올 수 있는가?',
+    keywords: ['AVEDA', 'Rosemary Mint', "d'Alba", 'White Truffle', 'Hero Product', 'Auto-Replenishment'],
   },
-  { id: 5, no: '05', title: '전략 제언', en: 'Strategy', presenter: '[발표자 전원]', keywords: [] },
+  {
+    id: 5,
+    no: '05',
+    title: '마케팅 전략',
+    en: 'Marketing Strategy',
+    question: "성장을 어떻게 '남는 매출'로 바꿀 것인가?",
+    keywords: ['O2O', 'Pop-up Refill Station', 'Sell-through', '1L', 'Subscribe & Save', 'LTV'],
+  },
 ];
 
-const years5 = ['2021', '2022', '2023', '2024', '2025'];
+// 3장 가설 검증 4단계 (3-5 ~ 3-7 화면 오른쪽 위에 표시)
+const VERIFY = ['전사', '미국 과열', '운영 부재', '재무 결착'];
+
+// 출처 표기 (여러 화면에서 반복)
+const SRC_AR = '아로마티카 사업보고서(2025.12)';
+const SRC_AR_Q3 = '아로마티카 분기보고서(2026.09)';
+const P_Q3 = '2026년은 1~3분기 누적';
+
+// 아베다 로즈마리 민트 샴푸 미국 가격 (대본 기준, 달러)
+const AVEDA = { s50: 11, s250: 21, s1000: 67 };
 
 export const slides: Slide[] = [
   // ───────────────────────── 인트로 ─────────────────────────
@@ -59,533 +73,1209 @@ export const slides: Slide[] = [
     shot: 'hero',
     builds: 1,
     dim: 0,
-    props: { title: '로즈마리 한 방울은\n어떻게 미국까지 갈 수 있을까', tentative: true },
-    notes: '[인사 + 질문형 타이틀로 시작. 클릭하면 팀·수업·날짜가 나온다]',
+    props: { title: '로즈마리 한 방울은\n어떻게 미국까지 갈 수 있을까', subtitle: '아로마티카 해외시장 성장 전략' },
+    notes: `안녕하세요. 아로마티카 기업분석 발표를 시작하겠습니다. 저희 발표 주제는 아로마티카 해외시장 성장 전략입니다.
+
+저희 팀은 김나연, 김윤서, 김진현, 조도현입니다.`,
   },
   {
     id: '0-2',
     chapter: 0,
-    title: '발표 목차',
+    title: '발표 순서',
     template: 'ChapterCover',
     scene: 'intro',
     shot: 'toc',
-    builds: 4,
+    builds: 0,
     dim: 0.25,
     props: { variant: 'toc' },
-    notes: '[클릭할 때마다 챕터가 로즈마리 잎처럼 하나씩 등장]',
+    notes: `이번 발표는 시장 기회 발견부터 아로마티카의 내부 경쟁력 분석, 경쟁 환경과 핵심 문제 도출, 경쟁사 비교 및 벤치마킹 마지막으로 마케팅전략 순서로 진행하려고 합니다.`,
   },
 
-  // ───────────────────────── 1. 시장 기회 ─────────────────────────
-  { id: '1-0', chapter: 1, title: '시장 기회 발견', template: 'ChapterCover', scene: 'market', shot: 'drop', builds: 0, dim: 0 },
+  // ───────────────────────── 1. 시장 기회 발견 ─────────────────────────
+  {
+    id: '1-0',
+    chapter: 1,
+    title: '시장 기회 발견',
+    template: 'ChapterCover',
+    scene: 'market',
+    shot: 'drop',
+    builds: 0,
+    dim: 0,
+    notes: `먼저 첫 번째로 시장 기회 발견 파트인데요. 단순히 미국 헤어케어 시장이 크다는 게 아니라, 왜 지금 미국 시장에서 로즈마리 헤어케어 제품으로 승부를 볼 만한 기회가 열리고 있는지 그 근거를 분석해보았습니다.`,
+  },
   {
     id: '1-1',
     chapter: 1,
-    title: '미국 헤어·두피케어 시장 트렌드',
+    title: '미국 헤어·두피케어 시장 규모와 성장 전망',
     template: 'KPIGrid',
     scene: 'market',
     shot: 'data',
-    builds: 3,
+    builds: 1,
     dim: 0.55,
+    source: `시장조사 자료 인용 (2025년 추정치 · 2026–2033년 전망) · ${FX_SHORT}`,
+    check: '131.7억 달러·연 6%의 원 보고서 이름',
     props: {
       cells: [
-        { kind: 'kpi', n: 1, hero: true, col: '1 / 5', row: '1 / 4', label: '미국 헤어케어 시장 규모', value: 18.4, decimals: 1, prefix: '$', unit: 'B', delta: '+4.2%', spark: [12, 13, 13.8, 14.9, 16.1, 17.2, 18.4], hint: 'Statista / Grand View Research' },
-        { kind: 'kpi', n: 2, col: '1 / 5', row: '4 / 7', label: '두피케어 세그먼트 CAGR', value: 7.8, decimals: 1, unit: '%', delta: '2020–2025', spark: [3, 4, 4.5, 5.6, 6.4, 7.8], hint: '[리포트 이름]' },
-        { kind: 'chart', n: 1, col: '5 / 13', row: '1 / 7', chart: 'line', title: '미국 두피케어 시장 규모 추이 (USD B)', labels: ['2019', '2020', '2021', '2022', '2023', '2024', '2025'], series: [{ name: '두피케어', values: [2.1, 2.3, 2.6, 2.9, 3.3, 3.6, 4.0], accent: true }, { name: '헤어케어 전체 (지수)', values: [2.4, 2.4, 2.6, 2.7, 2.8, 3.0, 3.1] }] },
-        { kind: 'ph', n: 3, col: '1 / 13', row: '7 / 9', label: '해석 한 줄 — 시장이 커지는 이유', hint: '예: 두피를 "피부"로 보는 skinification 트렌드' },
+        { kind: 'kpi', n: 0, hero: true, col: '1 / 6', row: '1 / 5', label: '미국 헤어·두피케어 시장 규모 (2025년 추정)', value: joFromUsd(13.17e9), decimals: 1, unit: '조 원' },
+        { kind: 'kpi', n: 0, col: '6 / 10', row: '1 / 5', label: '연평균 성장률 전망 (2026–2033년)', value: 6, unit: '%', sub: '매년 꾸준한 성장 전망' },
+        { kind: 'photo', n: 0, col: '10 / 13', row: '1 / 9', img: 'foam', caption: '씻어내는 샴푸에서 두피를 관리하는 제품으로' },
+        {
+          kind: 'shift',
+          n: 1,
+          col: '1 / 10',
+          row: '5 / 9',
+          from: { title: '머리 감는 샴푸', hint: '단순 세정 중심' },
+          to: { title: '기능성 솔루션', hint: '두피 관리 · 헤어 세럼 등으로 수요 확장' },
+        },
       ],
     },
+    notes: `우선 2025년 기준 미국 헤어·두피케어 시장은 약 17.3조 원(131.7억 달러) 규모로 추정되고, 2026년부터 33년까지도 연평균 6%씩 꾸준히 성장할 전망입니다.
+
+시장 크기보다 소비 방식의 변화가 중요한데요. 예전처럼 단순히 머리 감는 샴푸만 쓰는게 아니라 두피 관리나 헤어 세럼 같은 기능성 제품으로 수요가 넓어지고 있습니다.`,
   },
   {
     id: '1-2',
     chapter: 1,
-    title: '로즈마리 샴푸 관심도·검색량 변화',
-    template: 'LineChart',
+    title: '기본 샴푸를 넘어서는 헤어케어 사용',
+    template: 'GroupBars',
     scene: 'market',
     shot: 'data',
     builds: 2,
     dim: 0.55,
+    source: 'YouGov, US hair care trends 2025 (2025.08 조사, 미국 성인 1,236명)',
     props: {
-      chartTitle: "Google Trends 'rosemary shampoo' (미국, 월별 지수)",
-      labels: ['21.01', '21.07', '22.01', '22.07', '23.01', '23.07', '24.01', '24.07', '25.01', '25.07'],
-      series: [
-        { name: 'rosemary shampoo', values: [12, 14, 18, 26, 41, 58, 72, 81, 88, 94], accent: true },
-        { name: 'scalp care', values: [30, 31, 33, 36, 40, 44, 47, 50, 53, 55] },
+      chartTitle: '미국 소비자의 헤어케어 제품 사용률',
+      groups: ['전체 성인', '18–34세'],
+      items: [
+        { label: '기본 샴푸·컨디셔너', a: 86 },
+        { label: '세럼·마스크·리브인', a: 18, b: 25 },
+        { label: '헤어 오일', a: 16, b: 23 },
       ],
-      annotations: [
-        { i: 3, n: 1, text: '[변곡점 ① — 원인 (예: SNS 바이럴)]' },
-        { i: 6, n: 2, text: '[변곡점 ② — 원인]' },
-      ],
-      insight: { label: '검색량이 말해주는 것', hint: '수치 해석 + 출처(Google Trends, 기간·지역)' },
+      insight: {
+        title: '젊은 세대는 헤어케어를 **피부 관리하듯** 기능으로 고른다',
+        lines: ['일반 샴푸 시장 전체가 아니라', '**두피 관리 + 모발 케어**를 결합한 기능성 솔루션으로 포지셔닝'],
+      },
     },
+    notes: `실제로 2025년 8월 YouGov 조사를 보면 전체 소비자의 86%가 기본 샴푸나 컨디셔너를 사용하는 가운데, 세럼이나 마스크·리브인 제품 사용률도 18%, 헤어 오일도 16% 정도로 나타났습니다.
+
+특히 18세에서 34세 사이 젊은 층은 세럼·마스크가 25%, 헤어 오일이 23%로 전체 평균보다 훨씬 높은것을 알 수 있었습니다.
+
+저희는 젊은 세대가 헤어케어를 피부 관리하듯이 기능성적으로 접근하고 있다는 뜻이라, 아로마티카도 일반 샴푸가 아닌 두피와 모발을 함께 케어하는 기능성 솔루션으로 포지셔닝 하면 충분히 승산이 있다고 생각했습니다.`,
   },
   {
     id: '1-3',
     chapter: 1,
-    title: '식물성 원료·두피케어 선호도',
-    template: 'BarChart',
+    title: '미국 소비자의 두피 고민과 신제품 시도 의향',
+    template: 'Concern',
     scene: 'market',
     shot: 'data',
     builds: 2,
     dim: 0.55,
+    source: 'The Benchmarking Company 소비자 조사 (2025.08, 미국 뷰티 구매자 약 3,700명) · 두피 케어 제품 전반에 대한 수치로, 로즈마리 단일 성분에 국한되지 않음',
+    check: '45·41·41%는 원자료상 여성 응답자(3,460명) 기준',
     props: {
-      chartTitle: '샴푸 구매 시 중요 요인 (응답 비율, %)',
-      items: [
-        { label: '식물성·천연 원료', value: 62, highlight: true },
-        { label: '두피 진정·각질 케어', value: 54 },
-        { label: '무실리콘·무황산염', value: 47 },
-        { label: '향', value: 39 },
-        { label: '가격', value: 35 },
-        { label: '브랜드 인지도', value: 21 },
+      chartTitle: '최근 겪은 두피 고민 (응답 비율)',
+      concerns: [
+        { label: '가려운 두피', value: 45 },
+        { label: '탈모·모발 가늘어짐', value: 41 },
+        { label: '건조한 두피', value: 41 },
       ],
-      insight: { label: '선호도 해석', hint: '설문·리포트 출처, 표본 수, 조사 시점' },
+      ring: { value: 66, who: '여성 응답자', text: '새로운 방식의 두피 개선 제품이 있다면 **꼭 시도해 보고 싶다**' },
+      takeaway: '**10명 중 4명 이상**이 명확한 두피 고민을 안고 있다',
     },
+    notes: `두피 관리에 대한 실질적인 고민도 높습니다. 미국 뷰티 구매자 약 3,700명을 대상으로 한 조사에서 가려운 두피가 45%, 탈모·모발 가늘어짐이 41%, 건조한 두피가 41%로 10명 중 4명 이상이 명확한 두피 고민을 안고 있었고요.
+
+전체 여성 응답자의 66%가 새로운 방식의 두피 개선 제품이 있다면 꼭 시도해 보고 싶다고 답했습니다.
+
+기존 제품에 만족하지 못하고 새로운 대안을 찾는 소비자가 그만큼 많다는 신호입니다.`,
   },
   {
     id: '1-4',
     chapter: 1,
-    title: '리뷰로 본 구매 요인',
-    template: 'ReviewCards',
+    title: '로즈마리: 원료 관심에서 제품 수요로',
+    template: 'Duo',
     scene: 'market',
     shot: 'data',
-    builds: 3,
-    dim: 0.6,
+    builds: 2,
+    dim: 0.55,
+    source: 'Spate, 2025 Hair Report (미국, Google 검색 + TikTok 조회 합산 인기도 지수, 2024.07–2025.06)',
+    check: '검색량 +9.6%(2025.04)의 원 보고서',
     props: {
-      reviews: [
-        { stars: 5, quote: '[실제 리뷰 인용 — 두피 각질 관련]', src: '[Amazon · 2025.XX]' },
-        { stars: 5, quote: '[실제 리뷰 인용 — 향·사용감]', src: '[Ulta · 2025.XX]' },
-        { stars: 4, quote: '[실제 리뷰 인용 — 성분·비건]', src: '[Amazon · 2025.XX]' },
-        { stars: 5, quote: '[실제 리뷰 인용 — 재구매 의사]', src: '[iHerb · 2025.XX]' },
+      cards: [
+        { eyebrow: '원료 관심도', title: '로즈마리 관련 검색량', value: 9.6, decimals: 1, prefix: '+', unit: '%', sub: '전년 대비 증가', foot: '2025년 4월 기준 · 미국 두피케어 보고서' },
+        { eyebrow: '제품 수요', title: "'로즈마리 샴푸' 인기도 지수", value: 220, unit: '만', delta: '58.5%', sub: '전년 동기 대비 급증', foot: '2024.07–2025.06 · Google + TikTok 합산' },
       ],
-      keywords: [
-        { label: 'scalp', value: 412, highlight: true },
-        { label: 'smell', value: 298 },
-        { label: 'itchy', value: 241 },
-        { label: 'natural', value: 205 },
-        { label: 'growth', value: 176 },
-        { label: 'price', value: 98 },
-      ],
-      marquee: ['flaky scalp', 'refreshing', 'clean ingredients', 'rosemary oil', 'no residue', 'vegan', 'tingly'],
+      link: '관심이 수요로',
+      takeaway: "원료에 대한 관심이 **'로즈마리 샴푸'라는 제품 수요**로 이어지고 있다",
     },
+    notes: `여기에 로즈마리 원료 자체에 대한 관심도 빠르게 올라오고 있습니다. SPATE 데이터를 보면 2025년 4월 기준 로즈마리 관련 검색량이 전년 대비 9.6% 늘었고,
+
+1년간 구글과 틱톡을 합산한 '로즈마리 샴푸' 인기도 지수도 220만을 기록하며 전년 대비 58.5%나 급증했습니다.
+
+원료에 대한 관심이 '로즈마리 샴푸'라는 제품에 대한 수요로 이어지고 있는 겁니다.`,
   },
   {
     id: '1-5',
     chapter: 1,
-    title: '챕터 1 핵심 메시지',
+    title: '미국 Amazon 로즈마리 샴푸 리뷰 정성 분석',
+    template: 'Matrix',
+    scene: 'market',
+    shot: 'data',
+    builds: 2,
+    dim: 0.7,
+    source: `미국 Amazon 상위 베스트 리뷰 각 8개 정성 분석 (팀 직접 조사) · 시장 점유율 통계가 아니라 소비자 기대 가치·니즈 파악용 근거 · ${FX_SHORT}`,
+    props: {
+      labelW: 190,
+      imgH: 128,
+      cols: [
+        { name: 'AROMATICA', sub: '로즈마리 스칼프 스케일링 샴푸 400ml', img: 'shampoo', color: 'var(--c-aromatica)', ours: true },
+        { name: 'AVEDA', sub: '로즈마리 민트 퓨리파잉 샴푸 250ml', img: 'avedaCutout', color: 'var(--c-aveda)' },
+      ],
+      rows: [
+        {
+          label: '① 구매 동기',
+          n: 1,
+          cells: [
+            ['만성적인 두피 가려움·건조함·민감성 고민 해결', `고가 두피 샴푸(약 ${wonFromUsd(35)} 이상)를 대체할 가성비 제품 탐색`],
+            ['지성 두피 피지·잔여물 딥클렌징 니즈', '기존 두피 샴푸의 자극을 피할 저자극 대안 탐색'],
+          ],
+        },
+        {
+          label: '② 만족 요인',
+          n: 1,
+          cells: [
+            ['개운한 두피 세정·가려움 완화와 모발 보습의 균형', '살리실산·멘솔 쿨링감, 스파 같은 천연 허브 향', '넉넉한 용량·가성비, 탈모 완화 체감 (루트 인핸서 병행)'],
+            ['유분 제거 후에도 모발 볼륨감·윤기·부드러움 유지', '로즈마리·스피어민트 향의 상쾌한 아침 리프레시', '고농축 제형으로 소량 사용 가능'],
+          ],
+        },
+        {
+          label: '③ 불만 요인',
+          n: 1,
+          hlAt: 2,
+          cells: [
+            ['진한 천연 허브·약초 향에 대한 **호불호**', '**염색모 컬러 보호** 기능 부족'],
+            ['**높은 가격**과 **작은 기본 용량**(250ml)에 대한 부담', '아껴 쓰려고 다른 저가 샴푸와 혼용하는 패턴'],
+          ],
+        },
+        {
+          label: '④ 재구매 의향',
+          n: 1,
+          cells: ['**매우 높음** — 가성비·두피 개선 효과 기반 장기 사용, 다른 라인 확장 구매 의향', '**높음** — 만족도는 높으나 가격 부담으로 사용 빈도 조절'],
+        },
+      ],
+    },
+    notes: `그래서 실제 미국 소비자들이 로즈마리 샴푸를 살 때 어떤 포인트를 기대하고 또 어디서 아쉬움을 느끼는지 확인하려고 미국 아마존 리뷰도 직접 살펴봤습니다. 현재 미국에서 판매 중인 아로마티카 로즈마리 스칼프 스케일링 샴푸와, 프리미엄 로즈마리 헤어케어의 기준이 되는 아베다 로즈마리 민트 퓨리파잉 샴푸, 이 두 제품의 상위 베스트 리뷰를 각 8개씩 뽑아서 구매 동기, 만족 요인, 불만 요인, 재구매 의향 네 가지 기준으로 정리해 봤습니다.
+
+분석해 보니 두 제품 모두 두피 세정력과 상쾌한 허브 향에 대한 만족도와 재구매 의향은 높게 나타 났지만
+
+아베다는 높은 가격과 250ml의 작은 기본 용량 때문에 아껴 쓰거나 다른 저렴한 샴푸와 번갈아 쓴다는 아쉬움이 많았던 반면, 아로마티카는 합리적인 가격과 넉넉한 용량, 그리고 가려움 완화 기능에서 좋은 평가를 받으면서도 천연 허브 향의 호불호나 염색모 보호 기능이 아쉽다는 반응이 보였습니다.`,
+  },
+  {
+    id: '1-6',
+    chapter: 1,
+    title: '1장 소결',
     template: 'KeyMessage',
     scene: 'market',
     shot: 'map',
     builds: 1,
     dim: 0.35,
-    props: { text: '[미국 소비자는 이미 **로즈마리 두피케어**를\n찾고 있다]', support: '[근거 한 줄 — 1-1 ~ 1-4 요약]' },
+    props: {
+      text: '미국 소비자는 이미\n**기능성 두피케어**와 **로즈마리**를 찾고 있다',
+      support: '관심이 구매로 이어지려면 — 경쟁사와 다른 **원료 경쟁력**과 **제품 가치**가 뒷받침돼야 한다',
+    },
+    notes: `정리하자면 지금 미국 헤어케어 시장은 두피 관리와 기능성 제품 중심으로 확장되고 있고, 로즈마리 샴푸에 대한 소비자 관심도 함께 커지고 있어서 아로마티카한테는 분명 좋은 시장 기회가 열려 있습니다.
+
+다만 이 관심이 실제 구매까지 이어지려면 결국 경쟁사 대비 차별화된 원료 경쟁력과 제품 가치가 뒷받침돼야 하기때문에 아로마티카가 실제로 이 기회를 잡아낼 수 있는 내부 경쟁력을 갖추고 있는지 구체적으로 살펴보았습니다.`,
   },
 
   // ───────────────────────── 2. 내부 경쟁력 ─────────────────────────
-  { id: '2-0', chapter: 2, title: '아로마티카 내부 경쟁력', template: 'ChapterCover', scene: 'capability', shot: 'cover', builds: 0, dim: 0, props: { photo: 'rosemarySprig', lineup: true } },
+  {
+    id: '2-0',
+    chapter: 2,
+    title: '아로마티카 내부 경쟁력',
+    template: 'ChapterCover',
+    scene: 'capability',
+    shot: 'cover',
+    builds: 0,
+    dim: 0,
+    props: { photo: 'rosemarySprig', lineup: true },
+    notes: `두 번째는 아로마티카 내부 경쟁력 파트입니다.`,
+  },
   {
     id: '2-1',
     chapter: 2,
-    title: '로즈마리 제품 매출·기여도',
+    title: '로즈마리 라인업의 매출과 비중',
     template: 'KPIGrid',
     scene: 'capability',
     shot: 'data',
     builds: 2,
     dim: 0.6,
+    source: `${SRC_AR} 주요 제품 매출 (개별 공시된 로즈마리 3개 제품: 루트 인핸서 · 스칼프 스케일링 샴푸 · 스칼프 스크럽) · 비중은 전체 매출 대비`,
     props: {
       cells: [
-        { kind: 'image', n: 0, col: '1 / 5', row: '1 / 9', img: 'rootEnhancer', caption: 'Rosemary Root Enhancer 100ml', lineup: true },
-        { kind: 'kpi', n: 1, hero: true, col: '5 / 9', row: '1 / 5', label: '로즈마리 라인 매출', value: 214, unit: '억 원', delta: '+38%', spark: [80, 104, 131, 168, 214], hint: 'DART / IR 자료' },
-        { kind: 'kpi', n: 1, col: '9 / 13', row: '1 / 5', label: '전체 매출 대비 비중', value: 31, unit: '%', delta: '+9%p', spark: [14, 17, 21, 26, 31], hint: '[계산 방식]' },
-        { kind: 'chart', n: 2, col: '5 / 13', row: '5 / 9', chart: 'stacked', title: '제품 라인별 매출 구성 (억 원)', labels: years5, stacks: [{ name: '로즈마리 라인', values: [80, 104, 131, 168, 214], accent: true }, { name: '기타 라인', values: [310, 342, 380, 420, 470] }] },
+        { kind: 'kpi', n: 0, hero: true, col: '1 / 5', row: '1 / 5', label: '로즈마리 주요 3개 제품 매출 합계 (2025)', value: 129.69, decimals: 2, unit: '억 원', hint: '2023년 83.36억 원에서 증가' },
+        { kind: 'kpi', n: 0, col: '1 / 5', row: '5 / 9', label: '전체 매출 중 비중 (2025)', value: 25.34, decimals: 2, unit: '%', delta: '+6.63%p', hint: '2023년 18.71%' },
+        {
+          kind: 'chart',
+          n: 1,
+          col: '5 / 10',
+          row: '1 / 9',
+          chart: 'stacked',
+          total: true,
+          title: '제품별 매출 (억 원)',
+          labels: ['2023', '2024', '2025'],
+          stacks: [
+            { name: '스칼프 스크럽', values: [15.54, 25.23, 21.06] },
+            { name: '스케일링 샴푸', values: [42.08, 54.83, 44.88] },
+            { name: '루트 인핸서', values: [25.74, 44.8, 63.75], accent: true },
+          ],
+        },
+        { kind: 'note', n: 1, col: '10 / 13', row: '1 / 5', title: '제품별 흐름', lines: ['**루트 인핸서 63.75억 원** — 가파른 성장으로 실적 견인', '스케일링 샴푸·스크럽 — 전년 대비 다소 주춤'] },
+        { kind: 'ring', n: 2, col: '10 / 13', row: '5 / 9', value: 25.34, decimals: 2, label: '전체 매출의 **4분의 1 이상**', lines: ['핵심 주력 카테고리'] },
       ],
     },
+    notes: `먼저 아로마티카 내부에서 로즈마리 라인업이 차지하는 비중부터 확인해 봤습니다. 2025년 사업보고서 기준 개별 공시된 로즈마리 주요 3개 제품의 매출 합계는 2023년 83.36억 원에서 2025년 129.69억 원까지 꾸준히 늘었고, 전체 매출 비중도 18.71%에서 25.34%로 2년 새 6.63%p 상승했습니다.
+
+세부적으로는 루트 인핸서가 63.75억 원까지 가파르게 성장하며 실적을 견인한 반면, 스케일링 샴푸와 스크럽은 전년 대비 다소 주춤했는데요.
+
+종합하면 로즈마리 라인업은 이미 아로마티카 전체 매출의 4분의 1 이상을 책임지는 핵심 주력 카테고리입니다.`,
   },
   {
     id: '2-2',
     chapter: 2,
-    title: '재무 현황 요약',
-    template: 'FinancialTable',
-    scene: 'capability',
-    shot: 'data',
-    builds: 2,
-    dim: 0.7,
-    later: true,
-    props: {
-      unit: '억 원',
-      years: years5,
-      rows: [
-        { label: '매출액', values: [390, 446, 511, 588, 684], strong: true },
-        { label: '매출원가', values: [168, 190, 214, 241, 277] },
-        { label: '매출총이익', values: [222, 256, 297, 347, 407], strong: true },
-        { label: '판매비와관리비', values: [196, 228, 279, 336, 395] },
-        { label: '영업이익', values: [26, 28, 18, 11, 12], strong: true },
-        { label: '당기순이익', values: [19, 21, 12, 6, 8] },
-      ],
-      highlight: { row: 3, col: 4, note: '[강조 포인트 — 예: 판관비 증가율이 매출 증가율을 앞섬]' },
-      hint: '최근 3~5개년 매출액·매출원가·판관비·영업이익·당기순이익 (+ 자산·부채·자본). 출처: DART 사업보고서/감사보고서, 연결/별도 구분 표기',
-    },
-  },
-  {
-    id: '2-3',
-    chapter: 2,
-    title: '재무비율 대시보드',
-    template: 'RatioDashboard',
-    scene: 'capability',
-    shot: 'data',
-    builds: 4,
-    dim: 0.7,
-    later: true,
-    props: {
-      groups: [
-        { name: '수익성', en: 'Profitability', ratios: [{ label: '영업이익률', value: 1.8, unit: '%', series: [6.7, 6.3, 3.5, 1.9, 1.8], avg: 7.5 }, { label: 'ROE', value: 3.1, unit: '%', series: [9.2, 8.8, 5.0, 2.4, 3.1], avg: 8.0 }] },
-        { name: '안정성', en: 'Stability', ratios: [{ label: '부채비율', value: 86, unit: '%', series: [72, 75, 81, 90, 86], avg: 95, lowerBetter: true }, { label: '유동비율', value: 164, unit: '%', series: [180, 175, 168, 158, 164], avg: 150 }] },
-        { name: '성장성', en: 'Growth', ratios: [{ label: '매출 증가율', value: 16.3, unit: '%', series: [9, 14.4, 14.6, 15.1, 16.3], avg: 6.0 }, { label: '영업이익 증가율', value: 9.1, unit: '%', series: [12, 7.7, -35.7, -38.9, 9.1], avg: 5.0 }] },
-        { name: '활동성', en: 'Activity', ratios: [{ label: '재고자산회전율', value: 4.2, unit: '회', series: [5.1, 4.9, 4.6, 4.3, 4.2], avg: 5.5 }, { label: '매출채권회전율', value: 7.9, unit: '회', series: [8.4, 8.2, 8.0, 7.7, 7.9], avg: 8.5 }] },
-      ],
-      hint: '수익성(영업이익률·ROE) / 안정성(부채비율·유동비율) / 성장성(매출·이익 증가율) / 활동성(재고·매출채권 회전율). 업종 평균: 한국은행 기업경영분석 등',
-    },
-  },
-  {
-    id: '2-4',
-    chapter: 2,
-    title: '원료 조달·공급망 구조',
+    title: '원료 조달과 공급망',
     template: 'Flow',
     scene: 'capability',
     shot: 'flow',
     builds: 4,
-    dim: 0.3,
+    dim: 0.45,
+    source: `아로마티카 공식 원료 안내(산지·추출 방식) · 2023 지속가능경영보고서(산지 방문) · ${SRC_AR} 원재료 매입 현황`,
     props: {
       nodes: [
-        { title: '원료 조달', en: 'Sourcing', hint: '[로즈마리 원료 산지·계약 재배]' },
-        { title: '추출', en: 'Extraction', hint: '[자체 추출 설비·방식]' },
-        { title: '제조', en: 'Manufacturing', hint: '[자체 공장·CAPA]' },
-        { title: '출하', en: 'Distribution', hint: '[국내·해외 물류]' },
+        { title: '산지', en: 'Origin', hint: '**튀니지산 로즈마리** (공식 원료 안내 기준)' },
+        {
+          title: '추출',
+          en: 'Extraction',
+          hint: '**수증기 증류법** · 2023년 산지 방문 자료에는 스페인 토타나산 활용 가능성도 언급',
+          img: 'sourcingStill',
+          imgCaption: '스페인 토타나 산지 방문 (2023)',
+        },
+        { title: '원료 부위', en: 'Part', hint: '**잎 / 잎과 잔가지** — 페이지별 표기가 함께 존재 → 세부 적용 기준 점검 필요' },
+        { title: '공급사', en: 'Supplier', big: '93.39%', hint: '에센셜오일 전체 매입액 중 **B사** 비중 (2025) → 공급 안정성 점검 필요', alert: true },
       ],
     },
+    notes: `다음으로 원료 조달과 공급망입니다.
+
+공식 원료 안내 기준 튀니지산 로즈마리를
+
+수증기 증류법으로 추출하고 있으며, 2023년 산지 방문 자료에서는 스페인 토타나산 활용 가능성도 언급하고 있습니다.
+
+다만 원료 부위가 페이지별로 잎과 잔가지로 나뉘어 표기되어 있고,
+
+2025년 공시상 에센셜오일 전체 매입액의 93.39%가 특정 B사에 집중되어 있어 원료 공급 안정성과 세부 적용 기준은 내부 점검이 필요한 부분입니다.`,
+  },
+  {
+    id: '2-3',
+    chapter: 2,
+    title: '자체 추출·제조 역량과 생산 여력',
+    template: 'KPIGrid',
+    scene: 'capability',
+    shot: 'data',
+    builds: 3,
+    dim: 0.6,
+    source: `${SRC_AR} 생산능력·생산실적·가동률, 외주가공비 · 사진: 아로마티카 기업 사이트`,
+    props: {
+      cells: [
+        { kind: 'photo', n: 0, col: '1 / 5', row: '1 / 6', img: 'factoryTanks', caption: '오산 자체 공장 생산 설비' },
+        { kind: 'note', n: 0, col: '1 / 5', row: '6 / 9', title: '수직계열화', lines: ['**침출 · 달임 · 수증기 증류** 전통 추출 공법', '오산 공장에서 직접 생산'] },
+        { kind: 'gauge', n: 1, col: '5 / 8', row: '1 / 9', label: '공장 가동률 (2025)', value: 35.63, decimals: 2, unit: '%', caption: '병의 원액 수위 = 가동률' },
+        { kind: 'kpi', n: 1, col: '8 / 13', row: '1 / 4', label: '전체 생산실적 (2025)', value: 831.2, decimals: 1, unit: '만 개', hint: '생산능력 2,332.8만 개' },
+        {
+          kind: 'table',
+          n: 2,
+          col: '8 / 13',
+          row: '4 / 7',
+          title: '3개년 생산실적 · 가동률',
+          rows: [
+            ['2023', '758.5만 개 · 32.50%'],
+            ['2024', '725.8만 개 · 31.10%'],
+            ['2025', '**831.2만 개 · 35.63%** — 설비 여력 충분'],
+          ],
+        },
+        { kind: 'note', n: 3, col: '8 / 13', row: '7 / 9', title: '함께 볼 점', lines: ['외주가공비 **18.46억 원** — 일부 공정은 외주 병행'] },
+      ],
+    },
+    notes: `자체 추출과 제조 역량도 점검했습니다. 아로마티카는 침출·달임·수증기 증류 같은 전통 추출 공법을 적용하고, 오산 공장을 통해 직접 제품을 생산하는 수직계열화 구조를 갖추고 있습니다.
+
+2025년 기준 전체 생산실적은 831.2만 개로 늘어나면서 가동률도 35.63%까지 올랐는데요.
+
+설비 여력이 충분해 향후 해외 물량이 늘어나도 대응할 수 있는 기반이 마련되어 있습니다.
+
+다만 일부 외주가공비(18.46억 원)가 함께 잡혀 있어 일부 공정은 외주를 병행하고 있습니다.`,
+  },
+  {
+    id: '2-4',
+    chapter: 2,
+    title: '지속가능한 원료 관리: 부산물 업사이클링',
+    template: 'Loop',
+    scene: 'capability',
+    shot: 'data',
+    builds: 2,
+    dim: 0.65,
+    source: '아로마티카 2023 지속가능경영보고서 (GRI 301-2, 슈가 바디 스크럽 바질&버가못 제조에 사용한 로즈마리 재활용 원재료)',
+    props: {
+      steps: ['로즈마리 원료 추출', '추출 후 남은 로즈마리 원물', '건조 · 분쇄', '바디 스크럽 제조에 재투입'],
+      center: { value: 21.253, decimals: 3, unit: 'kg', label: '재활용 로즈마리 원물', sub: '2023년, 실제 제조에 재투입' },
+      photo: { img: 'extractionFlask', caption: '로즈마리 달임 추출' },
+      product: { img: 'bodyScrub', caption: '슈가 바디 스크럽 바질&버가못' },
+      insight: {
+        eyebrow: 'Brand Story',
+        title: '원료 추출부터 **부산물 순환**까지 이어진 구체적인 사례',
+        lines: ['미국 클린뷰티 시장에서 설득력 있는 브랜드 스토리로 활용 가능'],
+      },
+    },
+    notes: `지속가능한 원료 관리 측면에서도 차별점이 있습니다.
+
+2023년 지속가능경영보고서에 따르면 추출 후 남은 로즈마리 원물을 건조·분쇄해 21.253kg을 실제 바디 스크럽 제조에 재투입했는데요.
+
+원료 추출부터 부산물 순환까지 연결한 구체적인 사례라 미국 클린뷰티 시장에서 설득력 있는 브랜드 스토리로 활용할 수 있습니다.`,
   },
   {
     id: '2-5',
     chapter: 2,
-    title: '자체 추출·제조 역량, 생산능력·가동률',
-    template: 'KPIGrid',
-    scene: 'capability',
-    shot: 'data',
-    builds: 3,
-    dim: 0.6,
-    props: {
-      cells: [
-        { kind: 'gauge', n: 1, col: '1 / 5', row: '1 / 9', label: '공장 가동률', value: 68, unit: '%' },
-        { kind: 'kpi', n: 1, col: '5 / 9', row: '1 / 5', label: '연간 생산능력 (CAPA)', value: 2400, unit: '만 개', delta: '[기준 연도]', spark: [1500, 1800, 2000, 2200, 2400], hint: '[사업보고서 생산설비 항목]' },
-        { kind: 'kpi', n: 2, col: '9 / 13', row: '1 / 5', label: '자체 추출 원료 비중', value: 45, unit: '%', delta: '[예시]', spark: [20, 28, 33, 40, 45], hint: '[출처]' },
-        { kind: 'ph', n: 3, col: '5 / 13', row: '5 / 9', label: '역량 해석 — 남는 생산능력은 기회인가 비용인가', hint: '가동률·CAPA의 의미를 한두 줄로' },
-      ],
-    },
-  },
-  {
-    id: '2-6',
-    chapter: 2,
-    title: '지속가능 원료 관리·차별화',
-    template: 'KPIGrid',
-    scene: 'capability',
-    shot: 'data',
-    builds: 3,
-    dim: 0.6,
-    props: {
-      cells: [
-        { kind: 'photo', n: 0, col: '1 / 6', row: '1 / 9', img: 'lineup', caption: '로즈마리 스칼프 라인 — 공식 패키지 컷' },
-        { kind: 'kpi', n: 1, col: '6 / 10', row: '1 / 5', label: '재생 PET 사용 비율', value: 100, unit: '%', delta: '[적용 제품 범위]', hint: '[출처]' },
-        { kind: 'ph', n: 1, col: '10 / 13', row: '1 / 5', label: '인증', hint: '[비건·EWG·B Corp 등]' },
-        { kind: 'ph', n: 2, col: '6 / 10', row: '5 / 9', label: '리필 스테이션·회수 프로그램', hint: '[운영 매장 수·회수량]' },
-        { kind: 'ph', n: 3, col: '10 / 13', row: '5 / 9', label: '차별화 포인트', hint: '[경쟁사 대비 한 줄]' },
-      ],
-    },
-  },
-  {
-    id: '2-7',
-    chapter: 2,
-    title: '챕터 2 핵심 메시지',
-    template: 'KeyMessage',
+    title: '2장 종합: 확보된 경쟁력과 남은 과제',
+    template: 'TwoCol',
     scene: 'capability',
     shot: 'cover',
-    builds: 1,
-    dim: 0.5,
-    props: { text: '[원료부터 제조까지 직접 하는\n**수직계열화 역량**은 충분하다]', support: '[근거 한 줄 — 2-1 ~ 2-6 요약]' },
+    builds: 2,
+    dim: 0.7,
+    props: {
+      left: {
+        eyebrow: 'Secured',
+        title: '확보된 경쟁력',
+        items: [
+          { title: '전체 매출의 **25% 이상**을 책임지는 주력 라인업', hint: '로즈마리 3개 제품 129.69억 원', ref: '2-1' },
+          { title: '**자체 추출**과 오산 공장 **수직계열화**', hint: '가동률 35.63% — 해외 물량 증가에 대응할 여력', ref: '2-3' },
+          { title: '**부산물 업사이클링** 스토리', hint: '추출 후 남은 원물을 바디 스크럽으로', ref: '2-4' },
+        ],
+      },
+      right: {
+        eyebrow: 'To verify',
+        title: '보완 · 검증 과제',
+        items: [
+          { title: '특정 **공급사 의존도**', hint: '에센셜오일 매입액의 93.39%가 B사', ref: '2-2' },
+          { title: '개별 품목의 **원가 경쟁력** 검증', hint: '자체 생산이 원가 우위로 직결되는지' },
+          { title: '주춤한 **샴푸 매출**의 반등', hint: '스케일링 샴푸 2025년 44.88억 원 (전년 54.83억 원)', ref: '2-1' },
+        ],
+      },
+      bridge: { label: '다음', text: '03 **경쟁환경 및 핵심문제** — 미국 시장에서 무엇이 막히는가' },
+    },
+    notes: `정리하면 아로마티카는 전체 매출 25% 이상의 주력 라인업에 자체 추출·제조 인프라와 원료 업사이클링이라는 탄탄한 강점을 갖추고 있습니다.
+
+다만 특정 공급사 의존도와 개별 품목의 원가 경쟁력 검증, 그리고 다소 주춤한 샴푸 매출의 반등이 과제로 남아 있는데요.
+
+이어지는 세 번째 파트에서 미국 시장의 경쟁 환경과 핵심 문제를 구체적으로 짚어보겠습니다.`,
   },
 
   // ───────────────────────── 3. 경쟁환경 및 핵심문제 ─────────────────────────
-  { id: '3-0', chapter: 3, title: '경쟁환경 및 핵심문제', template: 'ChapterCover', scene: 'bottleneck', shot: 'side', builds: 0, dim: 0 },
+  {
+    id: '3-0',
+    chapter: 3,
+    title: '경쟁환경 및 핵심문제',
+    template: 'ChapterCover',
+    scene: 'bottleneck',
+    shot: 'side',
+    builds: 0,
+    dim: 0,
+    notes: `세 번째는 경쟁 환경과 핵심 문제 파트입니다. 미국에서의 성장이 실제로 남는 매출로 이어지고 있는지 살펴봤습니다.`,
+  },
   {
     id: '3-1',
     chapter: 3,
-    title: '국내외 매출 및 해외 비중 변화',
+    title: '해외 매출 비중의 지속적인 확대',
     template: 'StackedShare',
     scene: 'bottleneck',
     shot: 'data',
     builds: 2,
     dim: 0.65,
+    source: `${SRC_AR} · ${SRC_AR_Q3} 내수·수출 매출 · ${P_Q3}라 연간 막대와 높이를 직접 비교하지 않는다`,
     props: {
-      chartTitle: '국내·해외 매출 (억 원)과 해외 비중 (%)',
-      labels: years5,
-      domestic: [250, 270, 300, 330, 370],
-      overseas: [140, 176, 211, 258, 314],
-      insight: { label: '해외 비중이 말해주는 것', hint: '[해외 중 미국 비중을 따로 볼 수 있다면 추가]' },
+      chartTitle: '내수·해외 매출 (억 원)과 해외 비중 (%)',
+      labels: ['2023', '2024', '2025', '2026 1~3분기'],
+      domestic: [333.75, 381.21, 354.27, 318.34],
+      overseas: [111.75, 144.75, 157.6, 170.37],
+      share: [25.1, 27.5, 30.8, 34.9],
+      insight: {
+        title: '해외 비중 **25.1% → 34.9%**',
+        lines: ['3년 사이 해외 매출 비중 **+9.8%p**', '해외 매출 111.75억 → 170.37억 원 (2026년은 9개월 만에)', '내수는 2025년에 감소, 해외는 **매년 증가**'],
+      },
     },
+    notes: `먼저 국내외 매출과 해외 비중 변화부터 보겠습니다. 해외 매출은 2023년 111.75억 원에서 2026년 3분기 누적 170.37억 원까지 늘었는데요.
+
+전체 매출에서 해외가 차지하는 비중도 25.1%에서 27.5%, 30.8%, 34.9%로 매년 올라서 3년 사이 9.8%p 높아졌습니다.
+
+내수 매출은 2025년에 감소한 반면, 해외 매출은 꾸준하게 늘고 있는 겁니다. 참고로 2026년 수치는 1분기부터 3분기까지 누적 기준입니다.`,
   },
   {
     id: '3-2',
     chapter: 3,
-    title: '경쟁환경 분석 (프레임워크)',
-    template: 'Framework',
+    title: '미주 시장의 고성장과 매출 성장 기여',
+    template: 'KPIGrid',
     scene: 'bottleneck',
     shot: 'data',
-    builds: 5,
-    dim: 0.75,
-    later: true,
+    builds: 2,
+    dim: 0.7,
+    source: `${SRC_AR_Q3} 지역별 매출 · 9개월 대 9개월 같은 기준 비교 (2025년 1~3분기 → 2026년 1~3분기) · 기타 해외에는 일본 포함`,
     props: {
-      variant: 'forces',
-      hint: 'Porter 5 Forces 각 칸에 강도(상/중/하) + 근거 한 줄. 다른 프레임워크(PEST, 가치사슬 등)를 썼다면 variant만 바꾼다',
       cells: [
-        { key: 'rivalry', title: '기존 경쟁자 간 경쟁', en: 'Rivalry', level: '[상/중/하]', lines: ['[근거 한 줄]', '[근거 한 줄]'], ref: '3-5' },
-        { key: 'entry', title: '신규 진입 위협', en: 'New Entrants', level: '[상/중/하]', lines: ['[근거 한 줄]'], ref: '1-2' },
-        { key: 'supplier', title: '공급자 교섭력', en: 'Suppliers', level: '[상/중/하]', lines: ['[근거 한 줄]'], ref: '2-4' },
-        { key: 'buyer', title: '구매자 교섭력', en: 'Buyers', level: '[상/중/하]', lines: ['[근거 한 줄]'], ref: '3-3' },
-        { key: 'substitute', title: '대체재 위협', en: 'Substitutes', level: '[상/중/하]', lines: ['[근거 한 줄]'], ref: '1-3' },
+        { kind: 'kpi', n: 0, hero: true, col: '1 / 5', row: '1 / 5', label: '미주 매출 성장률', value: 101.1, decimals: 1, prefix: '+', unit: '%', hint: '29.81억 → 59.96억 원' },
+        { kind: 'kpi', n: 1, col: '1 / 5', row: '5 / 9', label: '전체 성장 기여도', value: 26.4, decimals: 1, unit: '%', hint: '전체 증가액 114.33억 원 중 미주 30.15억 원' },
+        {
+          kind: 'bars',
+          n: 0,
+          col: '5 / 13',
+          row: '1 / 5',
+          title: '지역별 매출 증감률 (전년 동기 대비)',
+          prefix: '+',
+          items: [
+            { label: '미주', value: 101.1, highlight: true },
+            { label: '기타 해외', value: 26.8 },
+            { label: '국내', value: 23.6 },
+          ],
+        },
+        {
+          kind: 'segments',
+          n: 1,
+          col: '5 / 13',
+          row: '5 / 7',
+          label: '매출 증가액 114.33억 원은 어디서 왔나 (성장 기여도)',
+          segments: [
+            { label: '국내', value: 53.2 },
+            { label: '미주', value: 26.4, accent: true },
+            { label: '기타 해외', value: 20.4 },
+          ],
+        },
+        { kind: 'note', n: 2, col: '5 / 13', row: '7 / 9', title: '그래서 미국', lines: ['전년 동기 대비 **2배 이상** 성장 — 해외 시장 중에서도 미국에 집중해 법인 설립의 효과를 분석한다'] },
       ],
     },
+    notes: `다음은 지역별 매출인데요. 9개월 대 9개월, 같은 기준으로 비교한 자료입니다. 미주 매출은 2025년 3분기 누적 29.81억 원에서 2026년 3분기 누적 59.96억 원으로 101.1% 늘어서, 전년 동기 대비 2배 이상 성장했습니다.
+
+이렇게 미주 시장은 전체 매출 증가액의 26.4%를 기여했습니다.
+
+그래서 저희는 해외 시장 중에서도 미국 시장에 집중해서 보려고 합니다. 미주가 9개월 동안 101.1%나 성장했고, 미국 법인 설립의 효과가 어떤지도 분석해 보고자 했기 때문입니다.`,
   },
   {
     id: '3-3',
     chapter: 3,
-    title: '미국 판매 현황 (Amazon · Costco · Ulta)',
-    template: 'MapCallouts',
+    title: '시장보다 빠른 성장, 미국에서의 위치',
+    template: 'KPIGrid',
     scene: 'bottleneck',
     shot: 'data',
-    builds: 3,
-    dim: 0.75,
+    builds: 2,
+    dim: 0.7,
+    source: `식약처 화장품 수출 통계(2026 상반기 잠정) · 아로마티카 사업·분기보고서 · 행사 성과는 회사 발표 ·${FX_SHORT}`,
+    check: 'B Corp 인증 시점 (회사 2026.09 · B Lab 2026.10)',
     props: {
-      channels: [
-        { name: 'Amazon', pin: 'Seattle', hint: '[입점 제품 수 · 카테고리 순위 · 리뷰 수]' },
-        { name: 'Costco', pin: 'Los Angeles', hint: '[입점 여부·지역 · 참고: 아베다 로즈마리 민트 33.8oz 입점]' },
-        { name: 'Ulta', pin: 'Chicago', hint: '[입점 제품 · 온라인/오프라인]' },
+      cells: [
+        {
+          kind: 'pairs',
+          n: 0,
+          col: '1 / 8',
+          row: '1 / 6',
+          title: '대미 수출 시장 대비 아로마티카 미주 매출 성장률',
+          names: ['한국 화장품 대미 수출', '아로마티카 미주 매출'],
+          pairs: [
+            { label: '2025년', a: { value: 15.0, note: `약 ${wonFromUsd(22e8)}` }, b: { value: 24.3, note: '35.6억 → 44.3억 원' } },
+            { label: '2026년 상반기', a: { value: 41.5, note: `약 ${wonFromUsd(14.5e8)} · 잠정` }, b: { value: 75.8, note: '20.4억 → 35.9억 원' } },
+          ],
+        },
+        {
+          kind: 'table',
+          n: 1,
+          col: '8 / 13',
+          row: '1 / 9',
+          title: '미국에서의 위치 — 제품 신호는 강하다',
+          rows: [
+            ['Amazon 랭킹', '루트 인핸서, 2026 프라임데이 스칼프 트리트먼트 **베스트셀러 1위**'],
+            ['프라임데이', '매출 +106% · 판매량 +72% · **신규 고객 +70%**'],
+            ['블랙프라이데이 2025', '이탈리아 1위 · 독일 2위 · 미국 3위'],
+            ['정책 지정', '2025 K-수출전략품목 선정'],
+            ['B Corp', '2026년 인증'],
+          ],
+        },
+        {
+          kind: 'ring',
+          n: 2,
+          col: '1 / 8',
+          row: '6 / 9',
+          value: 86.2,
+          decimals: 1,
+          label: '미주 매출의 **86.2%**가 Amazon (51.71억 원)',
+          lines: ['오프라인 접점은 확장 초기 — Target · Nordstrom · Ulta Beauty'],
+        },
       ],
     },
+    notes: `이 성장률을 시장과도 비교해 봤습니다. 식약처 통계를 보면 한국 화장품의 대미 수출은 2025년에 15.0% 늘었는데, 아로마티카 미주 매출은 35.6억 원에서 44.3억 원으로 24.3% 늘었고요. 2026년 상반기에도 대미 수출이 잠정치 기준 41.5% 늘어나는 동안 아로마티카 미주 매출은 20.4억 원에서 35.9억 원으로 75.8% 성장했습니다. 미주 매출 성장률이 대미 수출 성장률보다 높다는 건, 미국 시장에서 제품 경쟁력과 기회를 실제로 증명하고 있다는 뜻입니다.
+
+미국에서의 제품 신호도 강합니다. 로즈마리 루트 인핸서가 2026년 프라임데이에서 스칼프 트리트먼트 베스트셀러 1위에 올랐고, 프라임데이 매출은 106%, 판매량은 72%, 신규 고객은 70% 늘었습니다. 2025년 블랙프라이데이에는 이탈리아 1위, 독일 2위, 미국 3위를 기록했고, 2025년 K-수출전략품목 선정에 이어 2026년에는 B Corp 인증도 받았습니다.
+
+아마존을 중심으로 한 입지도 탄탄한데요. 미주 매출의 86.2%, 금액으로는 51.71억 원이 아마존 채널에서 나오고 있고, Target, Nordstrom, Ulta Beauty 같은 오프라인 접점도 확장되고 있는 상태입니다.`,
   },
   {
     id: '3-4',
     chapter: 3,
-    title: '미국 법인 설립·운영 현황',
-    template: 'Timeline',
-    scene: 'bottleneck',
-    shot: 'data',
-    builds: 3,
-    dim: 0.7,
-    props: {
-      items: [
-        { year: '[20XX]', title: '[미국 첫 진출]', n: 1 },
-        { year: '[20XX]', title: '[아마존 입점]', n: 1 },
-        { year: '[20XX]', title: '[미국 법인 설립]', n: 2 },
-        { year: '[20XX]', title: '[오프라인 채널 입점]', n: 2 },
-        { year: '[20XX]', title: '[최근 이슈]', n: 3 },
-        { year: '[20XX]', title: '[현재]', n: 3 },
-      ],
-    },
-  },
-  {
-    id: '3-5',
-    chapter: 3,
-    title: '매출 성장 vs 영업이익·판관비',
-    template: 'ComboChart',
-    scene: 'bottleneck',
-    shot: 'data',
-    builds: 3,
-    dim: 0.7,
-    props: {
-      labels: years5,
-      bars: { name: '매출액 (억 원)', values: [390, 446, 511, 588, 684] },
-      line1: { name: '영업이익률 (%)', values: [6.7, 6.3, 3.5, 1.9, 1.8] },
-      line2: { name: '판관비율 (%)', values: [50.3, 51.1, 54.6, 57.1, 57.7] },
-      insight: { label: '매출은 늘지만 이익은 줄어든다', hint: '[판관비 중 어떤 항목이 늘었는지]' },
-    },
-  },
-  {
-    id: '3-6',
-    chapter: 3,
-    title: '이익 구조 (매출 → 영업이익)',
-    template: 'Waterfall',
-    scene: 'bottleneck',
-    shot: 'data',
-    builds: 4,
-    dim: 0.75,
-    later: true,
-    props: {
-      year: '[2025]',
-      unit: '억 원',
-      steps: [
-        { label: '매출액', value: 684, kind: 'total', n: 1 },
-        { label: '매출원가', value: -277, n: 1 },
-        { label: '매출총이익', kind: 'subtotal', n: 1 },
-        { label: '광고선전비', value: -142, n: 2 },
-        { label: '지급수수료', value: -118, n: 2 },
-        { label: '인건비', value: -86, n: 3 },
-        { label: '기타 판관비', value: -49, n: 3 },
-        { label: '영업이익', kind: 'end', n: 4 },
-      ],
-      hint: '매출액 → (−)매출원가 → 매출총이익 → (−)판관비(광고선전비·지급수수료 등으로 분해) → 영업이익. "어디서 새는가"를 보여 3-7 병목으로 연결',
-    },
-  },
-  {
-    id: '3-7',
-    chapter: 3,
-    title: '병목: 역량이 성과로 이어지지 않는 지점',
-    template: 'Bottleneck',
-    scene: 'bottleneck',
-    shot: 'neck',
-    builds: 4,
-    dim: 0.15,
-    props: {
-      body: [
-        { label: '[내부 역량 지표 1]', hint: '예: 자체 CAPA' },
-        { label: '[내부 역량 지표 2]', hint: '예: 원료 수직계열화' },
-        { label: '[내부 역량 지표 3]', hint: '예: 국내 매출 성장' },
-      ],
-      neck: [
-        { label: '[미국 성과 지표 1]', hint: '예: 미국 매출 비중' },
-        { label: '[미국 성과 지표 2]', hint: '예: 채널 점유율' },
-      ],
-      sentence: '[역량은 넓은 몸통에, 성과는 좁은 **병목**에 갇혀 있다]',
-    },
-  },
-  {
-    id: '3-8',
-    chapter: 3,
-    title: '핵심문제 정의',
+    title: '그러나, 남는 매출인가',
     template: 'KeyMessage',
     scene: 'bottleneck',
     shot: 'side',
     builds: 1,
     dim: 0.5,
-    props: { text: '[핵심문제 한 문장 —\n**병목**은 어디에 있는가]', support: '[근거 — 3-1 ~ 3-7]' },
+    props: {
+      eyebrow: 'Turning Point',
+      tone: 'alert',
+      text: '그러나 이 성장은\n**남는 매출**로 이어지지 못하고 있다',
+      quote: {
+        n: 1,
+        label: '팀 진단 가설',
+        text: "수익성 악화는 **'판관비 의존'**이라는 전사적 체질의 문제이며, 미국 시장은 그 구조적 한계가 가장 극적으로 드러나는 시장이다.",
+      },
+    },
+    notes: `그런데 여기서 짚어봐야 할 부분이 있습니다. 이게 정말 수익성이 있는 사업이냐는 건데요. 이 성장 기회가 아직 남는 매출, 즉 수익성으로 이어지지 못하고 있습니다.
+
+그래서 저희 팀은 이런 진단 가설을 세웠습니다. 수익성 악화는 '판관비 의존'이라는 전사적 체질의 문제이고, 미국 시장은 그 구조적 한계가 가장 극적으로 드러나는 시장이라는 겁니다. 이 가설을 총 4단계로 검증해 봤습니다.`,
+  },
+  {
+    id: '3-5',
+    chapter: 3,
+    title: '검증 ① 전사: 광고비를 써야 매출이 움직인다',
+    template: 'KPIGrid',
+    scene: 'bottleneck',
+    shot: 'data',
+    builds: 2,
+    dim: 0.75,
+    source: `${SRC_AR} · ${SRC_AR_Q3} 손익계산서·판매비와관리비 (팀 분석) · 2026년은 1~3분기 누적, 전년 동기 대비`,
+    props: {
+      stepper: { steps: VERIFY, on: [1] },
+      cells: [
+        {
+          kind: 'segments',
+          n: 0,
+          col: '1 / 6',
+          row: '1 / 6',
+          label: '3분기 영업이익률 변화',
+          big: '−2.70',
+          unit: '%p',
+          tone: 'alert',
+          segments: [
+            { label: '본사 판관비 증가', value: 1.44, text: '−1.44%p', alert: true },
+            { label: '미국 법인·연결 조정', value: 1.26, text: '−1.26%p' },
+          ],
+          hint: '하락분의 절반 이상이 본사 판관비 증가에서 나왔다',
+        },
+        {
+          kind: 'pairs',
+          n: 1,
+          col: '6 / 13',
+          row: '1 / 6',
+          title: '광고비가 움직이면 전사 매출이 따라 움직인다',
+          names: ['광고비 증감', '전사 매출 증감'],
+          tone: 'alert',
+          pairs: [
+            { label: '2025년', a: { value: -16.7 }, b: { value: -2.7 } },
+            { label: '2026년 1~3분기', a: { value: 54.7 }, b: { value: 30.5 } },
+          ],
+        },
+        { kind: 'note', n: 2, col: '1 / 13', row: '6 / 9', tone: 'alert', title: '1단계 결론', label: '광고비로 매출을 사는 **판관비 구매형 성장**', lines: ['광고를 줄이면 매출이 줄고, 늘리면 매출이 는다'] },
+      ],
+    },
+    notes: `1단계는 전사 차원의 검증입니다. 3분기 영업이익률이 2.70%p 하락했는데요. 이 가운데 1.44%p가 본사 판관비 증가에서 나와서, 하락의 주원인이 본사 판관비라는 걸 확인했습니다.
+
+광고비와 매출의 관계도 살펴봤습니다. 2025년에는 광고비가 16.7% 줄자 매출도 2.7% 줄었고, 2026년에는 광고비가 54.7% 늘자 매출도 30.5% 늘었습니다. 광고비 증감에 전사 매출이 바로 따라 움직이고 있는 겁니다.
+
+정리하면 전사 차원에서 광고비를 써야 매출이 움직이는, 판관비 구매형 성장 구조라고 볼 수 있습니다.`,
+  },
+  {
+    id: '3-6',
+    chapter: 3,
+    title: '검증 ② 미국: 채널 쏠림과 광고 효율 하락',
+    template: 'KPIGrid',
+    scene: 'bottleneck',
+    shot: 'data',
+    builds: 2,
+    dim: 0.75,
+    source: `${SRC_AR_Q3} 주요 매출처·광고선전비 (팀 분석) · Amazon 비중은 2026년 1~3분기 누적 (2025년 연간은 91.0%)`,
+    props: {
+      stepper: { steps: VERIFY, on: [2] },
+      cells: [
+        { kind: 'kpi', n: 0, col: '1 / 5', row: '1 / 5', label: '미주 매출 성장률 (전년 동기 대비)', value: 101.1, decimals: 1, prefix: '+', unit: '%', ref: '3-2' },
+        { kind: 'ring', n: 0, col: '1 / 5', row: '5 / 9', tone: 'alert', value: 86.2, decimals: 1, label: '미주 매출의 **86.2%**가 Amazon **1개 채널**' },
+        { kind: 'kpi', n: 1, tone: 'alert', col: '5 / 13', row: '1 / 4', label: '3분기 광고비 증가율', value: 128.6, decimals: 1, prefix: '+', unit: '%', hint: '3분기 광고비 급증' },
+        {
+          kind: 'fromto',
+          n: 2,
+          tone: 'alert',
+          col: '5 / 13',
+          row: '4 / 9',
+          label: '광고 1원이 만들어 내는 매출',
+          unit: '원',
+          decimals: 1,
+          from: { value: 5.0, label: '이전' },
+          to: { value: 2.8, label: '2026년 3분기' },
+          hint: '광고비 급증(+128.6%)으로 광고 1원당 매출 창출액이 하락',
+        },
+      ],
+    },
+    notes: `2단계는 미국 시장의 과열 검증입니다. 앞에서 보신 것처럼 미주 매출은 101.1% 급증했는데, 그 86.2%가 아마존 1개 채널에 쏠려 있습니다.
+
+여기에 3분기 광고비가 128.6%나 급증했고요.
+
+그 결과 광고 1원당 매출 창출액이 5.0원에서 2.8원으로 떨어졌습니다.`,
+  },
+  {
+    id: '3-7',
+    chapter: 3,
+    title: '검증 ③④ 운영의 부재가 재무 과부하로',
+    template: 'Bottleneck',
+    scene: 'bottleneck',
+    shot: 'neck',
+    builds: 4,
+    dim: 0.15,
+    source: `${SRC_AR_Q3} 종속기업 현황·재무상태표·현금흐름표 (팀 분석)`,
+    props: {
+      stepper: { steps: VERIFY, on: [3, 4] },
+      bodyLabel: ['밀어 올리는 힘', 'Push'],
+      neckLabel: ['받아 줄 체계', 'Neck'],
+      chips: ['미주 +101.1% ↑', '정체'],
+      body: [
+        { label: '**본사 직접 수출**', hint: '성장을 본사가 직접 끌고 간다' },
+        { label: '**광고비 집행**', hint: '3분기 광고비 +128.6%' },
+      ],
+      neck: [
+        { label: '③ 미국 법인 매출 비중 **0.4%**', hint: '매출 2,182만 원 · 순손실 1.41억 원 — 현지 유통·재구매 관리 체계 부재' },
+        { label: '④ 재고자산 **+53.1%**', hint: '85.7억 → 131.2억 원' },
+        { label: '④ 영업 현금흐름 **−37.3%**', hint: '43.2억 → 27.1억 원' },
+      ],
+      sentence: '관리 체계 없는 성장이\n**전사 재무 과부하**로 돌아온다',
+    },
+    notes: `3단계와 4단계는 운영의 부재, 그리고 그 결과가 재무에 어떻게 나타났는지에 대한 검증입니다.
+
+지금 미국에서의 성장은 본사 직접 수출과 광고비 집행에 전적으로 맡겨져 있는데요.
+
+그 힘으로 미주 매출은 101.1%까지 밀려 올라갔지만,
+
+이를 받아 줄 현지 체계는 아직 없습니다. 3단계로 미국 법인을 보면 매출 비중이 0.4%, 금액으로 2,182만 원에 불과하고 순손실은 1.41억 원입니다. 현지 유통의 sell-through 관리나 재구매 락인 체계 없이 성장을 본사 직접 수출과 광고비 집행에 맡기고 있는 건데요. 4단계로 재무를 보면, 이로 인해 전사 재고자산이 85.7억 원에서 131.2억 원으로 53.1% 급증했고, 영업 현금흐름은 43.2억 원에서 27.1억 원으로 37.3% 악화됐습니다.
+
+결국 관리 체계 없는 성장이 전사적인 재무 과부하로 이어지고 있다는 걸 확인했습니다.`,
+  },
+  {
+    id: '3-8',
+    chapter: 3,
+    title: '3장 결론: 전사 체질과 미국 시장의 실상',
+    template: 'Matrix',
+    scene: 'bottleneck',
+    shot: 'data',
+    builds: 4,
+    dim: 0.75,
+    source: `${SRC_AR} · ${SRC_AR_Q3} (팀 분석 요약) · ${P_Q3}`,
+    props: {
+      size: 'lg',
+      labelW: 230,
+      cols: [
+        { name: '전사 차원의 체질', sub: '원인' },
+        { name: '미국 시장의 실상', sub: '가설 검증 무대', ours: true },
+      ],
+      rows: [
+        { label: '성장 구조', n: 1, cells: ['광고비 증감에 매출이 동조 — **판관비 구매형 성장**', '미주 매출 **+101.1%** 폭증 (Amazon 쏠림 86.2%)'] },
+        { label: '이익률 타격', n: 2, cells: ['3분기 영업이익률 하락 −2.70%p 중 **본사 몫 −1.44%p**', '하락분 중 **미국 법인·연결 조정 −1.26%p**'] },
+        { label: '비용 · 재무', n: 3, cells: ['재고 **+53.1%** 급증 · 영업 현금흐름 **−37.3%** 악화', '광고 효율 급감 (5.0원 → 2.8원) · **미국 법인 매출 비중 0.4%**'] },
+      ],
+      takeaway: { n: 4, text: '현지 유통 관리와 재구매 체계 없는 무조건적 미국 채널 확장은 **본사의 비용 과부하**를 가속화하고 있다' },
+    },
+    notes: `지금까지 검증한 내용을 전사 체질과 미국 시장의 실상으로 나눠서 정리해 봤습니다.
+
+먼저 성장 구조입니다. 전사적으로는 광고비 증감에 매출이 따라 움직이는 판관비 구매형 성장이고, 미국에서는 미주 매출이 101.1% 급증했지만 86.2%가 아마존에 쏠려 있습니다.
+
+이익률 타격을 보면 3분기 영업이익률 하락 2.70%p 가운데 본사 몫이 1.44%p, 미국 법인과 연결 조정이 1.26%p였습니다.
+
+비용과 재무 측면에서는 전사 재고가 53.1% 급증하고 영업 현금흐름이 37.3% 악화됐고요. 미국에서는 광고 효율이 5.0원에서 2.8원으로 급감했고, 미국 법인 매출 비중은 0.4%에 그쳤습니다.
+
+핵심 시사점은 이렇습니다. 가설 검증 결과, 현지 유통 관리와 재구매 체계 없는 무조건적인 미국 채널 확장은 본사의 비용 과부하를 가속화하고 있습니다. 그래서 성과로 연결하는 방식에 대한 아이디어를 얻기 위해 경쟁사 분석을 진행해 봤습니다.`,
   },
 
-  // ───────────────────────── 4. 벤치마킹 ─────────────────────────
-  { id: '4-0', chapter: 4, title: '경쟁사 벤치마킹', template: 'ChapterCover', scene: 'benchmark', shot: 'all', builds: 0, dim: 0.2 },
+  // ───────────────────────── 4. 경쟁사 비교 및 벤치마킹 ─────────────────────────
+  {
+    id: '4-0',
+    chapter: 4,
+    title: '경쟁사 비교 및 벤치마킹',
+    template: 'ChapterCover',
+    scene: 'benchmark',
+    shot: 'all',
+    builds: 0,
+    dim: 0.2,
+    notes: `네번째 경쟁사 비교 및 벤치마킹 파트입니다. 실제 미국 시장에서 성과를 내고 있는 두곳, 로즈마리 헤어케어의 대표주자 아베다와 미국 시장에 확장에 성공한 한국 브랜드 달바를 비교해 아로마티카가 바로 적용할 실행 방안을 찾아보았습니다.`,
+  },
   {
     id: '4-1',
     chapter: 4,
-    title: '아베다 — 로즈마리 민트',
-    template: 'BrandCase',
+    title: '미국 Amazon 대표 제품 3사 비교',
+    template: 'Matrix',
     scene: 'benchmark',
-    shot: 'aveda',
-    builds: 3,
-    dim: 0.15,
+    shot: 'all',
+    builds: 2,
+    dim: 0.75,
+    source: `미국 Amazon 제품 페이지 (팀 직접 조사) · ${SRC_AR} 생산 현황 · ${FX_SHORT}`,
+    check: '아베다·달바 리뷰 수, 아로마티카·달바 100ml당 가격 (대본에 수치 없음)',
     props: {
-      brand: 'aveda',
-      name: 'AVEDA',
-      product: 'Rosemary Mint Purifying Shampoo',
-      img: 'avedaCutout',
-      cards: [
-        { title: '제품 경쟁력', hint: '[가격·용량·성분 · 97% naturally derived 등]' },
-        { title: '원료 스토리텔링', hint: '[로즈마리·페퍼민트 "tingle" 경험을 어떻게 파는가]' },
-        { title: '미국 유통망', hint: '[살롱·Costco 33.8oz·자사몰]' },
+      labelW: 220,
+      imgH: 190,
+      cols: [
+        { name: 'AROMATICA', sub: '로즈마리 스칼프 스케일링 샴푸', img: 'shampoo', color: 'var(--c-aromatica)', ours: true },
+        { name: 'AVEDA', sub: '로즈마리 민트 퓨리파잉 샴푸', img: 'avedaCutout', color: 'var(--c-aveda)' },
+        { name: "d'Alba", sub: '화이트 트러플 퍼스트 스프레이 세럼', img: 'dalbaMist', color: 'var(--c-dalba)' },
       ],
+      rows: [
+        { label: '가격 경쟁력', en: '100ml당', n: 1, cells: ['아베다보다 **낮은 단가**', `250ml 기준 100ml당 약 ${wonFromUsd((AVEDA.s250 / 250) * 100)}`, '—'] },
+        { label: '생산', n: 1, cells: ['**자체 생산** (오산 공장)', '—', '—'] },
+        { label: 'Amazon 리뷰', n: 2, hlAt: 2, cells: ['**1,972개 · 평점 4.4**', '아로마티카보다 크게 많음', '아로마티카보다 크게 많음'] },
+      ],
+      takeaway: { n: 2, eyebrow: 'Gap', text: '100ml당 가격 경쟁력과 자체 생산 역량은 갖췄다 ↔ **초기 인지도와 리뷰 볼륨 열세** 극복이 시급' },
     },
+    notes: `먼저 미국 아마존에서 판매 중인 세 가지 대표 제품부터 나란히 비교해 봤습니다. 아로마티카의 로즈마리 스칼프 스케일링 샴푸, 아베다의 로즈마리 민트 퓨리파잉 샴푸, 그리고 달바글로벌의 화이트 트러플 퍼스트 스프레이 세럼인데요,
+
+아로마티카가 100ml당 단가 기준으로 아베다보다 가격 경쟁력이 있고 자체 생산 역량까지 갖췄음에도,
+
+아마존 리뷰 수는 1,972개(평점 4.4점)로 아베다나 달바에 비해 아직 초기 인지도와 리뷰가 크게 부족하다는 점이 눈에 띄었습니다.`,
   },
   {
     id: '4-2',
     chapter: 4,
-    title: '달바글로벌 — 화이트 트러플',
-    template: 'BrandCase',
+    title: '달바글로벌: 매출 성장과 마케팅 효율',
+    template: 'KPIGrid',
     scene: 'benchmark',
-    shot: 'dalba',
-    builds: 3,
-    dim: 0.15,
+    shot: 'all',
+    builds: 2,
+    dim: 0.75,
+    source: '달바글로벌 사업보고서(2025.12) · 분기보고서(2026.09) 연결 기준 · 판매수수료(+52.8%)·운반비(+57.5%)도 함께 증가 — 재무지표만으로 퍼포먼스 마케팅 내재화를 수익성 개선의 직접 원인으로 단정할 수 없음',
     props: {
-      brand: 'dalba',
-      name: "d'Alba",
-      product: 'Professional Scalp Therapy Serum Shampoo',
-      img: 'dalbaCutout',
-      cards: [
-        { title: '핵심 원료 브랜딩', hint: '[화이트 트러플 → Trufferol 성분 스토리]' },
-        { title: '해외 확장 전략', hint: '[진출 국가·채널·마케팅]' },
-        { title: '[세 번째 비교 포인트]', hint: '[회의 후 결정]' },
+      cells: [
+        {
+          kind: 'chart',
+          n: 0,
+          col: '1 / 6',
+          row: '1 / 9',
+          chart: 'stacked',
+          total: true,
+          title: '달바글로벌 연결 매출 (억 원)',
+          labels: ['2023', '2024', '2025'],
+          stacks: [{ name: '매출 · 매년 50% 이상 성장', values: [2008, 3091, 5197], accent: true }],
+        },
+        { kind: 'kpi', n: 0, col: '6 / 10', row: '1 / 4', label: '해외 매출 비중 (2026년 1~3분기)', value: 73.1, decimals: 1, unit: '%', hint: '2023년 22.0%' },
+        { kind: 'image', n: 0, col: '10 / 13', row: '1 / 9', img: 'dalbaMist', caption: "d'Alba First Spray Serum", sub: "'승무원 미스트'" },
+        {
+          kind: 'pairs',
+          n: 1,
+          col: '6 / 10',
+          row: '4 / 7',
+          title: '2026년 1~3분기 (전년 동기 대비)',
+          names: ['매출', '광고·판촉비'],
+          pairs: [{ label: '', a: { value: 44.2 }, b: { value: 14.0 } }],
+        },
+        {
+          kind: 'stats',
+          n: 1,
+          col: '6 / 10',
+          row: '7 / 9',
+          stats: [
+            { label: '매출 대비 마케팅비', value: 17.8, decimals: 1, unit: '%' },
+            { label: '영업이익률', value: 24.5, decimals: 1, unit: '%' },
+          ],
+        },
       ],
     },
+    notes: `먼저 글로벌 시장에서 빠르게 성장한 달바글로벌을 분석해 봤습니다. 보시는 것처럼 매출은 2023년 2,008억 원에서 매년 50% 이상 고성장했고, 전체 매출에서 해외가 차지하는 비중도 73.1%까지 확대됐습니다.
+
+특히 2026년 3분기 누적 데이터를 보면 매출이 44.2% 늘어나는 동안 광고·판촉비 합계는 14.0% 증가에 그치면서 매출 대비 마케팅비 비중이 17.8%까지 낮아졌고, 영업이익률은 24.5%로 올라왔습니다.
+
+물론 판매수수료와 운반비 부담은 함께 커졌지만, 마케팅 비용 증가폭을 통제하며 수익성을 끌어올린 효율적 운영 흐름이 돋보입니다.`,
   },
   {
     id: '4-3',
     chapter: 4,
-    title: '3사 비교',
-    template: 'Comparison',
+    title: '달바글로벌의 4대 성공요인',
+    template: 'BrandCase',
     scene: 'benchmark',
-    shot: 'all',
-    builds: 3,
-    dim: 0.7,
+    shot: 'dalba',
+    builds: 4,
+    dim: 0.3,
+    source: '달바글로벌 사업보고서·IR 자료의 성공요인 설명 (발표자 정리)',
     props: {
-      rows: [
-        { label: '대표 제품', n: 1 },
-        { label: '핵심 원료', n: 1 },
-        { label: '원료 스토리텔링', n: 2 },
-        { label: '가격대 (USD)', n: 2 },
-        { label: '미국 유통 채널', n: 3 },
-        { label: '브랜드 포지셔닝', n: 3 },
+      brand: 'dalba',
+      name: "d'Alba",
+      product: 'White Truffle First Spray Serum',
+      img: 'dalbaMist',
+      cards: [
+        { title: '원료 차별화', text: "화이트 트러플 + 비타민 E 독자 성분 **'트러페롤'** · 서구권의 고급 미식 재료 이미지 활용" },
+        { title: '대표 제품 집중', text: "**'승무원 미스트'**라는 직관적 별칭 · 단일 히어로 제품에 역량 집중" },
+        { title: '데이터 기반 바이럴', text: '인플루언서·현지 체험단 운영 + 크리에이터 전용 추적 코드(**Creator Code**)로 구매 전환 학습' },
+        { title: '채널 · 가격 관리', text: '채널별 가격·할인율 통제 · **온라인에서 검증한 뒤** 현지 오프라인으로 확장' },
       ],
     },
+    notes: `달바 글로벌이 꼽은 핵심 성공요인은 크게 4가지 입니다.
+
+첫째, 화이트 트러플이라는 핵심 원료에 비타민 E를 결합해 '트러페롤'이라는 독자 성분을 개발하면서 차별화를 두었고, 특히 유럽과 북미에서는 트러플이 고급 미식재료라는 인식이 강하기 때문에 이를 앞세운 전략이 프리미엄 이미지를 구축하는데 도움이 되었습니다.
+
+둘째, '승무원 미스트'라는 직관적인 별칭을 붙여 초기에는 대표 제품 하나에 역량을 집중해 인지도를 빠르게 키웠습니다.
+
+셋째, SNS 채널 특성에 맞는 인플루언서와 현지 체험단을 운영하면서 크리에이터별로 전용 추적 코드(Creator Code)를 부여해 실제 구매 전환으로 이어지는지 데이터 기반으로 학습하고 반복하는 구조를 만들었습니다.
+
+넷째, 유통 채널별 가격과 할인율을 체계적으로 관리하면서 온라인에서 먼저 판매 기반을 다진 뒤 현지 오프라인 유통망으로 확장해 나갔습니다.`,
   },
   {
     id: '4-4',
     chapter: 4,
-    title: '아로마티카가 가져올 것',
+    title: '달바에서 가져올 두 가지',
+    template: 'KeyMessage',
+    scene: 'benchmark',
+    shot: 'all',
+    builds: 2,
+    dim: 0.55,
+    props: {
+      eyebrow: "From d'Alba",
+      text: '달바에서 가져올 **두 가지**',
+      list: [
+        { title: '로즈마리 핵심 키워드 각인', hint: "'승무원 미스트'처럼 한마디로 떠오르는 직관적인 키워드" },
+        { title: '원료 스토리 × 두피케어 정보 콘텐츠', hint: '로즈마리 원료 스토리와 두피케어 정보를 결합한 콘텐츠 마케팅 강화' },
+      ],
+    },
+    notes: `여기서 아로마티카가 가져올 포인트는 두가지 입니다.
+
+'승무원 미스트'처럼 로즈마리를 직관적인 핵심 키워드로 각인 시키고,
+
+로즈마리 원료 스토리와 두피케어 정보를 결합한 콘텐츠 마케팅을 강화하는 것입니다.`,
+  },
+  {
+    id: '4-5',
+    chapter: 4,
+    title: '아베다: 충성도 구조와 가격 락인',
+    template: 'PriceLadder',
+    scene: 'benchmark',
+    shot: 'all',
+    builds: 2,
+    dim: 0.75,
+    source: `Aveda Means Business (2022.08, 브랜드 반복 구매율) · 아베다 미국 판매가 (발표자 조사) · ${FX_SHORT}`,
+    props: {
+      loyalty: {
+        value: 45,
+        label: '브랜드 전체 반복 구매율',
+        src: '아베다 2022년 공식 자료',
+        parts: [
+          { name: 'Aveda Plus Rewards', hint: '멤버십' },
+          { name: 'Auto-Replenishment', hint: '배송 주기 설정 · 할인 · 무료배송' },
+        ],
+        result: '소비자를 장기 단골로 묶는다',
+      },
+      ladderTitle: '로즈마리 민트 퓨리파잉 샴푸 — 작게 입문시키고, 크게 재구매시킨다',
+      steps: [
+        { img: 'aveda50', h: 150, size: '50ml', price: wonFromUsd(AVEDA.s50), perMl: (AVEDA.s50 / 50) * USD_KRW, role: '입문' },
+        { img: 'avedaCutout', h: 240, size: '250ml', price: wonFromUsd(AVEDA.s250), perMl: (AVEDA.s250 / 250) * USD_KRW, role: '입문' },
+        { img: 'aveda1L', h: 330, size: '1L', price: wonFromUsd(AVEDA.s1000), perMl: (AVEDA.s1000 / 1000) * USD_KRW, role: '재구매 락인', lock: true },
+      ],
+      lockNote: '1L는 250ml보다 1ml당 약 20% 저렴 → 대용량 재구매 유도',
+    },
+    notes: `다음으로 아로마티카와 카테고리가 직접 겹치는 아베다를 살펴봤습니다. 아베다의 2022년 공식 자료를 보면 브랜드 전체 반복 구매율이 45%, 인바티 라인이 25%로 충성도가 굉장히 높은데요.
+
+Aveda Plus Rewards 멤버십과 배송 주기를 설정해 할인·무료배송을 받는 정기 재구매 서비스(Auto-Replenishment)를 결합해 소비자를 장기 단골로 묶어두고 있기 때문입니다.
+
+대표 제품인 '로즈마리 민트 퓨리파잉 샴푸'의 강점도 뚜렷합니다. 우선 제품력 측면에서는 비건·크루얼티 프리 인증과 지성 두피 세정 기능을 내세우면서, 50ml와 250ml 소용량으로 입문시킨 뒤 ml당 단가가 약 20% 저렴한 1L 대용량으로 재구매를 유도하는 가격 락인 구조를 설계했습니다.`,
+  },
+  {
+    id: '4-6',
+    chapter: 4,
+    title: '아베다의 3대 강점 vs 아로마티카 현황',
+    template: 'Matrix',
+    scene: 'benchmark',
+    shot: 'all',
+    builds: 1,
+    dim: 0.75,
+    source: `아베다 공식 자료·미국 판매 채널 (발표자 조사) · ${SRC_AR} · ${SRC_AR_Q3} 주요 매출처 · ${FX_SHORT}`,
+    props: {
+      labelW: 200,
+      imgH: 140,
+      cols: [
+        { name: 'AVEDA', sub: '강점', img: 'avedaCutout', color: 'var(--c-aveda)' },
+        { name: 'AROMATICA', sub: '현황 및 보완점', img: 'shampoo', color: 'var(--c-aromatica)', ours: true, n: 1 },
+      ],
+      rows: [
+        {
+          label: '제품력 · 용량',
+          cells: [
+            ['비건·크루얼티 프리, 지성 두피 타깃', `50ml(약 ${wonFromUsd(AVEDA.s50)})·250ml(약 ${wonFromUsd(AVEDA.s250)})로 입문 → 1L(약 ${wonFromUsd(AVEDA.s1000)}) 락인`],
+            ['로즈마리 + 살리실산 저자극 두피 스케일링·탈모 완화 강점', '미국 주력 채널은 400ml·500ml 위주 — **1L 대용량 부족**'],
+          ],
+        },
+        {
+          label: '원료 스토리',
+          cells: [
+            ['인하우스 조향 — 아침 활력을 깨우는 감각 소구', '재배 농가 ~ 재생에너지 공장 ~ B Corp까지 투명 공개'],
+            ['원료 직소싱·전통 추출 공법·리필 패키징 보유', '**감각적·직관적 메시지** 보강 필요'],
+          ],
+        },
+        {
+          label: '미국 유통망',
+          cells: [
+            ['자사몰 · 아마존 프리미엄 뷰티', '북미 수천 개 전문 살롱(디자이너 추천) + 단독 체험 매장(두피 카메라 진단)'],
+            ['미주 매출의 **86.2%가 Amazon**에 집중 (2025년 연간 91.0%)', 'Target·Nordstrom은 초기 단계 — **오프라인 체험·전문가 추천 접점 부족**'],
+          ],
+        },
+      ],
+    },
+    notes: `원료 스토리텔링에서는 인하우스 조향사가 블렌딩한 향을 아침 활력을 깨우는 감각적 경험으로 풀어내고, 원료 농가부터 재생에너지 공장, 비콥 인증까지 투명하게 공개하고 있습니다. 유통망 역시 온라인 외에 북미 수천 개 전문 헤어살롱의 디자이너 추천과 단독 매장의 두피 카메라 진단 체험으로 브랜드 경험을 극대화하고 있습니다.
+
+반면 아로마티카는 미국 주력 채널이 400ml 본품과 500ml 리필 위주라 현지 소비자가 선호하는 1L 대용량 선택지가 부족하고, 미주 매출의 약 86%가 아마존에 집중돼 오프라인 체험 접점이 아직 적습니다.`,
+  },
+  {
+    id: '4-7',
+    chapter: 4,
+    title: '아베다에서 가져올 두 가지',
     template: 'KeyMessage',
     scene: 'benchmark',
     shot: 'all',
     builds: 3,
     dim: 0.55,
     props: {
-      text: '[벤치마킹에서 가져올 **세 가지**]',
-      list: ['[시사점 1 — 아베다에서]', '[시사점 2 — 달바에서]', '[시사점 3 — 공통]'],
+      eyebrow: 'From AVEDA',
+      text: '아베다에서 가져올 **두 가지**',
+      list: [
+        { title: '용량과 구독 — 북미 전용 1L + 정기구독', hint: '100% 재생 플라스틱 펌프 용기 · 미국 아마존과 북미 자사몰 · 반짝 할인 없이 꾸준한 재구매' },
+        { title: '스토리텔링 — 한 줄로 전하는 원료 이야기', hint: '원료 직소싱과 추출 공법의 강점을 어려운 설명 대신 직관적이고 감각적인 메시지로' },
+      ],
+      tagline: { n: 3, label: '한 줄 메시지 예시', text: 'From wild rosemary to your scalp' },
     },
+    notes: `여기서는 아베다 사례에서 바로 적용할 두 가지 전략을 추려봤습니다.
+
+첫째는 용량과 구독 전략입니다. 미국 아마존과 북미 자사몰에 100% 재생 플라스틱 펌프 용기를 적용한 북미 전용 1L 대용량 제품을 출시하고, 할인을 주는 정기구독 혜택을 붙이는 겁니다. 반짝 할인 행사에 기대지 않고도 미국 소비자의 구매 습관에 맞춰 꾸준한 재구매를 이끌어낼 수 있습니다.
+
+둘째는 스토리텔링입니다. 우리가 가진 원료 직소싱과 추출 공법의 강점을 어려운 설명 대신
+
+"From wild rosemary to your scalp"처럼 직관적이고 감각적인 한 줄 메시지로 풀어내 소비자가 원료의 진정성과 두피 효능을 단번에 이해하게 만드는 것입니다.
+지금까지 정리한 방향을 바탕으로, 마지막 마케팅 전략 파트에서는 미국 시장에서 아로마티카의 로즈마리 라인업을 실제로 어떻게 알리고 자리 잡게 할지 구체적인 실행 방안을 말씀드리겠습니다.`,
   },
 
-  // ───────────────────────── 아웃트로 ─────────────────────────
+  // ───────────────────────── 5. 마케팅 전략 ─────────────────────────
   {
     id: '5-0',
     chapter: 5,
-    title: 'SWOT 종합',
-    template: 'Framework',
+    title: '마케팅 전략',
+    template: 'ChapterCover',
     scene: 'outro',
-    shot: 'strategy',
-    builds: 4,
-    dim: 0.75,
-    later: true,
-    props: {
-      variant: 'swot',
-      hint: '앞 챕터 근거를 요약한 S/W/O/T 각 2~3줄. 각 줄의 근거 슬라이드 칩을 누르면 바로 이동 — 전략 제언(5-1)의 근거가 된다',
-      cells: [
-        { key: 'S', title: '강점', en: 'Strengths', lines: ['[근거 요약]', '[근거 요약]'], refs: ['2-4', '2-6'] },
-        { key: 'W', title: '약점', en: 'Weaknesses', lines: ['[근거 요약]', '[근거 요약]'], refs: ['3-5', '3-6'] },
-        { key: 'O', title: '기회', en: 'Opportunities', lines: ['[근거 요약]', '[근거 요약]'], refs: ['1-2', '1-3'] },
-        { key: 'T', title: '위협', en: 'Threats', lines: ['[근거 요약]', '[근거 요약]'], refs: ['3-2', '4-3'] },
-      ],
-    },
+    shot: 'qa',
+    builds: 0,
+    dim: 0,
+    notes: `마지막 마케팅 전략 파트입니다.`,
   },
   {
     id: '5-1',
     chapter: 5,
-    title: '전략 제언',
-    template: 'KPIGrid',
+    title: '해결 전략: O2O 연계형 2대 핵심 마케팅 방안',
+    template: 'O2O',
     scene: 'outro',
     shot: 'strategy',
     builds: 3,
-    dim: 0.65,
+    dim: 0.7,
+    source: '팀 제안 · 사진: 아로마티카 신사 플래그십의 리필 스테이션(한국), 현재 판매 중인 750ml 펌프 용기 — 1L 제품은 제안이며 실물 사진이 아님',
     props: {
-      cells: [
-        { kind: 'strategy', n: 1, col: '1 / 5', row: '1 / 9', no: '01', label: '[전략 제언 1]', hint: '[무엇을 · 어떻게 · 기대 효과]' },
-        { kind: 'strategy', n: 2, col: '5 / 9', row: '1 / 9', no: '02', label: '[전략 제언 2]', hint: '[무엇을 · 어떻게 · 기대 효과]' },
-        { kind: 'strategy', n: 3, col: '9 / 13', row: '1 / 9', no: '03', label: '[전략 제언 3]', hint: '[무엇을 · 어떻게 · 기대 효과]' },
+      quote: "소규모 **팝업 리필 부스**로 오프라인 체험과 실판매(Sell-through)를 사전 검증하고, 이를 **1L 대용량 정기구독**으로 연결해 지속 가능한 **'남는 매출'** 구조를 구축한다",
+      a: {
+        stage: '선 · 오프라인 체험 & 유입',
+        no: '01',
+        title: '팝업형 리필 부스',
+        en: 'Experiential Pop-up Refill Station',
+        goal: '대형 리테일 정식 입점 전, **가오픈 개념의 팝업**으로 체험을 제공하고 sell-through 데이터를 사전 검증',
+        lines: ['뉴욕·LA 주요 거점에 탭 형태의 **로즈마리 샴푸·토닉 리필 스테이션**', '시그니처 유리 용기 제공 · 현장 두피 진단'],
+        img: 'refillTap',
+      },
+      link: { title: 'QR 쿠폰 · D2C 연계', lines: ['리필 참여 시 QR로 **고객 데이터** 수집', '온라인 정기구독 **30% 할인 쿠폰**'] },
+      b: {
+        stage: '후 · D2C 재구매 & 락인',
+        no: '02',
+        title: '스마트 정기구독 배송',
+        en: 'Smart Auto-Replenishment',
+        goal: '일회성 구매 고객을 **1L 대용량 중심의 장기 구독자**로 락인해 LTV를 극대화',
+        lines: ['**1L 대용량 · 리필 파우치** 출시 — 1ml당 단가 약 20% ↓ (아베다 벤치마킹)', "D2C 몰 + Amazon 'Subscribe & Save' · 배송 주기 30/60/90일 · 3회 연속 구독 시 사은품"],
+        img: 'shampoo750',
+        cutout: true,
+        tag: '1L는 제안 · 사진은 현재 750ml',
+      },
+    },
+    notes: `저희가 제안하는 해결 전략은 O2O 연계형 2대 핵심 마케팅 방안입니다. 핵심 방향은 소규모 팝업 리필 부스로 오프라인 체험과 실판매, 즉 sell-through를 먼저 검증하고, 이를 1L 대용량 정기구독 시스템으로 연결해서 지속 가능한 '남는 매출' 구조를 만드는 겁니다.
+
+첫 번째 방안은 팝업형 리필 부스입니다. 북미 대형 리테일에 정식 입점하기 전에, 가오픈 개념의 팝업으로 오프라인 체험을 제공하면서 sell-through 데이터를 미리 검증하는 건데요. 뉴욕이나 LA 주요 거점에 수돗물 탭 형태의 로즈마리 샴푸·토닉 리필 스테이션을 운영하고, 시그니처 유리 용기를 제공하면서 현장에서 두피 진단도 진행합니다.
+
+리필에 참여할 때 QR 코드로 이메일이나 전화번호 같은 고객 데이터를 수집하고, 참여 고객에게는 온라인 정기구독 30% 할인 쿠폰을 지급해서 D2C 전환을 유도합니다.
+
+두 번째 방안은 스마트 정기구독 배송 시스템입니다. 일회성 구매 고객을 1L 대용량 중심의 장기 구독자로 락인해서 LTV를 극대화하는 게 목적인데요. 아베다를 벤치마킹해서 ml당 단가를 약 20% 낮춘 1L 대용량과 리필 파우치를 출시하고, D2C 몰과 아마존 'Subscribe & Save'를 연동해 배송 주기를 30일, 60일, 90일 중에서 직접 설정할 수 있게 합니다. 3회 연속 구독하면 사은품도 증정합니다.`,
+  },
+  {
+    id: '5-2',
+    chapter: 5,
+    title: '실행 로드맵과 핵심 가정',
+    template: 'Roadmap',
+    scene: 'outro',
+    shot: 'strategy',
+    builds: 5,
+    dim: 0.7,
+    source: `팀 제안 (가정치) · ${FX_SHORT}`,
+    props: {
+      items: [
+        { when: '2027 Q1', phase: '준비', lines: ['대용량 SKU 개발', 'D2C 구독 솔루션 구축'], n: 1 },
+        { when: '2027 Q2–Q3', phase: '선 검증 (가오픈)', lines: ['뉴욕·LA 팝업 부스 운영', '고객 리드(QR) 수집'], n: 2 },
+        { when: '2027 Q4', phase: '스케일업', lines: ['Target·Ulta 매장 확대 협상', '아마존·D2C 구독 마케팅'], n: 3 },
+        { when: '2028 Q1', phase: '안착 · 평가', lines: ['정기구독자 LTV 평가', '재구매 혜택 고도화'], n: 4 },
+      ],
+      assumptions: {
+        n: 5,
+        items: [
+          { title: '팝업 운영비', value: `1회당 약 **${wonFromUsd(50000).replace(' 원', '')}~${wonFromUsd(80000)}**`, hint: '미국 주요 도시 공간 대여·집기 설치비' },
+          { title: 'D2C 전환율', value: '**최소 15% 이상**', hint: '팝업 현장 QR 쿠폰 수령자의 온라인 정기구독 전환율' },
+          { title: '할인 여력', value: '정기구독 **15% 할인**', hint: 'Amazon 신규 고객 획득 광고비(CAC) 절감분으로 상쇄 가능하다고 가정' },
+        ],
+      },
+    },
+    notes: `다음은 실행 로드맵입니다. 2027년 1분기를 시작으로 준비, 가오픈 검증, 스케일업, 안착의 4단계로 차근차근 진행합니다.
+
+먼저 2027년 1분기는 준비 단계로, 대용량 SKU를 개발하고 D2C 구독 솔루션을 구축합니다.
+
+2027년 2분기부터 3분기는 선 검증 단계입니다. 뉴욕과 LA에서 팝업 부스를 운영하면서 QR로 고객 리드를 수집합니다.
+
+2027년 4분기는 스케일업 단계로, Target과 Ulta 매장 확대를 협상하고 아마존과 D2C 구독 마케팅을 진행합니다.
+
+마지막으로 2028년 1분기는 안착과 평가 단계입니다. 정기구독자의 LTV를 평가하고 재구매 혜택을 고도화합니다.
+
+이 전략에는 세 가지 핵심 가정이 있습니다. 첫째, 미국 주요 도시 팝업 1회당 공간 대여와 집기 설치비는 약 6,600만 원에서 1억 500만 원(5만~8만 달러) 수준으로 가정했고요. 둘째, 팝업 현장에서 QR 쿠폰을 받은 고객의 온라인 정기구독 전환율은 최소 15% 이상으로 가정했습니다. 셋째, 정기구독 15% 할인 혜택은 아마존 신규 고객 획득 광고비, 즉 CAC 절감분으로 충분히 상쇄할 수 있다고 가정했습니다.`,
+  },
+  {
+    id: '5-3',
+    chapter: 5,
+    title: '기대효과(KPI)와 위험 관리 방안',
+    template: 'Targets',
+    scene: 'outro',
+    shot: 'strategy',
+    builds: 2,
+    dim: 0.75,
+    source: `현재 수준: ${SRC_AR_Q3} (팀 분석) · 목표치와 대응 방안은 팀 제안`,
+    props: {
+      kpis: [
+        { group: '수익성', name: '전사 영업이익률', now: 12.0, nowText: '12.0%', target: 15.0, targetText: '15.0% 이상', max: 20, effect: '광고선전비·수수료 비중 절감' },
+        { group: '효율성', name: '광고 1원당 매출', now: 2.8, nowText: '2.8원', target: 4.5, targetText: '4.5원 이상', max: 6, effect: '일회성 광고 지출 효율 정상화', ref: '3-6' },
+        { group: '재구매', name: '제품 재구매율', nowText: '데이터 미비', target: 30, targetText: '30.0% 이상', max: 40, effect: '단발성 유입 → 정기구독 락인 전환' },
+        { group: '채널', name: 'D2C 정기구독 비중', now: 0, nowText: '0% 수준', target: 25, targetText: '25.0% 확보', max: 40, effect: 'Amazon 단일 채널 쏠림(86.2%) 완화' },
+      ],
+      risks: [
+        { risk: '리필 위생·규제', detail: '미국 FDA·주정부의 화장품 현장 리필 위생 기준이 엄격할 가능성', fix: '완제품 봉인 팩 형태의 **자동 분사형 탭 디스펜서** 도입, 현장 위생 가이드라인 구축' },
+        { risk: '구독 이탈 (Churn)', detail: '1L 대용량은 사용 주기가 길어 재결제 전에 구독 해지 발생', fix: '배송 일시정지·주기 변경(60일 → 90일) 편의 제공, **2회차 배송 시 스칼프 브러쉬 증정**' },
+        { risk: '미국 법인 물류 한계', detail: '현지 법인 인력 부족으로 D2C 배송 지연·CS 마비', fix: '**미국 현지 전문 3PL 위탁 계약**으로 자동 발송, 본사 연계 AI 챗봇 CS 구축' },
       ],
     },
+    notes: `마지막으로 기대효과와 위험 관리 방안입니다.
+
+핵심 성과 지표는 네 가지로 잡았습니다. 수익성은 전사 영업이익률을 2026년 3분기 12.0%에서 15.0% 이상으로 끌어올려 광고선전비와 수수료 비중을 줄이고요. 효율성은 광고 1원당 매출을 2.8원에서 4.5원 이상으로 높여 일회성 광고 지출의 효율을 정상화합니다. 재구매 측면에서는 현재 데이터가 미비한 제품 재구매율을 30.0% 이상으로 만들어 단발성 유입을 정기구독 락인으로 전환하고, 채널 측면에서는 0% 수준인 D2C 정기구독 비중을 25.0%까지 확보해서 86.2%에 달하는 아마존 단일 채널 쏠림을 완화하는 것이 목표입니다.
+
+예상되는 위험과 대응책도 준비했습니다. 먼저 미국 FDA나 주정부의 화장품 현장 리필 위생 기준이 엄격할 수 있는데요. 완제품 봉인 팩 형태의 자동 분사형 탭 디스펜서를 도입하고 현장 위생 가이드라인을 구축해 대응합니다. 다음으로 1L 대용량은 사용 주기가 길어서 재결제 전에 구독을 해지할 수 있는데, 배송 일시정지나 주기 변경 같은 편의를 제공하고 2회차 배송 때 스칼프 브러쉬를 증정합니다. 마지막으로 미국 법인 인력 부족으로 D2C 배송 지연이나 CS 마비가 생길 수 있어서, 미국 현지 전문 3PL에 위탁해 자동 발송하고 본사와 연계한 AI 챗봇 CS를 구축합니다.`,
   },
-  { id: '5-2', chapter: 5, title: 'Q&A', template: 'Title', scene: 'outro', shot: 'qa', builds: 0, dim: 0, props: { variant: 'qa' } },
-  { id: '5-3', chapter: 5, title: '자료 출처', template: 'Sources', scene: 'outro', shot: 'sources', builds: 0, dim: 0.8 },
+  {
+    id: '5-4',
+    chapter: 5,
+    title: 'Q&A',
+    template: 'Title',
+    scene: 'outro',
+    shot: 'qa',
+    builds: 0,
+    dim: 0,
+    props: { variant: 'qa' },
+    notes: `이상으로 발표를 마치겠습니다. 감사합니다. 질문 받겠습니다.
+(O 키: 전체 화면 목록에서 근거 화면으로 바로 이동)`,
+  },
+  { id: '5-5', chapter: 5, title: '자료 출처', template: 'Sources', scene: 'outro', shot: 'sources', builds: 0, dim: 0.8 },
+
+  // ───────────────────────── 부록 (질의응답용 재무 화면) ─────────────────────────
+  {
+    id: 'A-1',
+    chapter: 5,
+    title: '부록: 매출·제품·생산 현황 요약',
+    template: 'FinancialTable',
+    scene: 'outro',
+    shot: 'sources',
+    builds: 2,
+    dim: 0.8,
+    source: `${SRC_AR} · ${SRC_AR_Q3} · ${P_Q3} (연간 수치와 직접 비교 불가) · 로즈마리 3개 제품 비중은 공시 금액으로 계산`,
+    props: {
+      unit: '억 원',
+      years: ['2023', '2024', '2025', '2026 1~3분기'],
+      rows: [
+        { label: '매출액', values: [445.5, 525.96, 511.87, 488.71], decimals: 1, strong: true },
+        { label: '내수', values: [333.75, 381.21, 354.27, 318.34], decimals: 1 },
+        { label: '해외(수출)', values: [111.75, 144.75, 157.6, 170.37], decimals: 1 },
+        { label: '해외 비중', values: [25.1, 27.5, 30.8, 34.9], decimals: 1, suffix: '%' },
+        { label: '로즈마리 3개 제품 합계', values: [83.36, 124.86, 129.69, 162.88], decimals: 1, strong: true },
+        { label: '전체 매출 중 비중', values: [18.71, 23.74, 25.34, 33.33], decimals: 1, suffix: '%' },
+        { label: '생산실적 (만 개)', values: [758.5, 725.8, 831.2, 890.5], decimals: 1 },
+        { label: '가동률', values: [32.5, 31.1, 35.63, 50.89], decimals: 1, suffix: '%' },
+      ],
+      highlight: { row: 5, col: 3, note: '2026년 1~3분기: 로즈마리 3개 제품이 전체 매출의 3분의 1' },
+    },
+    notes: `(부록 — 질문이 나오면 사용) 매출과 해외 비중, 로즈마리 3개 제품, 생산 현황을 연도별로 정리한 표입니다.
+
+2026년은 1분기부터 3분기까지 누적이라 연간 수치와 직접 비교하기는 어렵습니다.
+
+2026년 3분기 누적 기준으로는 로즈마리 3개 제품이 전체 매출의 3분의 1 정도를 차지합니다.`,
+  },
+  {
+    id: 'A-2',
+    chapter: 5,
+    title: '부록: 핵심 재무 지표',
+    template: 'KPIGrid',
+    scene: 'outro',
+    shot: 'sources',
+    builds: 1,
+    dim: 0.8,
+    source: `${SRC_AR} · ${SRC_AR_Q3} (팀 분석) · Amazon 비중은 주요 매출처 금액으로 계산`,
+    props: {
+      cells: [
+        { kind: 'kpi', n: 0, col: '1 / 5', row: '1 / 5', label: '전사 영업이익률 (2026년 3분기)', value: 12.0, decimals: 1, unit: '%', hint: '전년 대비 −2.70%p', ref: '3-5' },
+        { kind: 'kpi', n: 0, col: '5 / 9', row: '1 / 5', label: '재고자산', value: 131.2, decimals: 1, unit: '억 원', hint: '85.7억 원에서 +53.1%', ref: '3-7' },
+        { kind: 'kpi', n: 0, col: '9 / 13', row: '1 / 5', label: '영업 현금흐름', value: 27.1, decimals: 1, unit: '억 원', hint: '43.2억 원에서 −37.3%', ref: '3-7' },
+        {
+          kind: 'bars',
+          n: 1,
+          col: '1 / 8',
+          row: '5 / 9',
+          title: '미주 매출 중 Amazon 비중',
+          items: [
+            { label: '2023', value: 96.2 },
+            { label: '2024', value: 92.7 },
+            { label: '2025', value: 91.0 },
+            { label: '2026 1~3분기', value: 86.2, highlight: true },
+          ],
+        },
+        {
+          kind: 'table',
+          n: 1,
+          col: '8 / 13',
+          row: '5 / 9',
+          title: '미국 관련 지표',
+          rows: [
+            ['미주 매출', '2025년 44.26억 원 · 2026년 1~3분기 **59.96억 원**'],
+            ['미주 리테일', '2026년 1~3분기 8.25억 원 (Target · Ulta 등)'],
+            ['미국 법인', '매출 2,182만 원 (비중 0.4%) · 순손실 1.41억 원'],
+            ['광고 효율', '광고 1원당 매출 5.0원 → **2.8원**'],
+          ],
+        },
+      ],
+    },
+    notes: `(부록 — 질문이 나오면 사용) 2026년 3분기 전사 영업이익률은 12.0%이고, 재고자산은 131.2억 원, 영업 현금흐름은 27.1억 원입니다.
+
+미주 매출 중 아마존 비중은 2023년 96.2%에서 2026년 3분기 누적 86.2%까지 조금씩 낮아지고 있습니다. 미주 리테일 매출은 8.25억 원, 미국 법인 매출은 2,182만 원입니다.`,
+  },
 ];
 
 // ── 파생 정보 ──

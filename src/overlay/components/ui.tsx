@@ -1,5 +1,5 @@
 // 템플릿 공통 부품: 빌드 리빌, 글자 리빌, 카운트업, 플레이스홀더, 배지, 마키, 헤더
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import gsap from 'gsap';
 import type { Slide } from '../../deck/types';
 import { chapters } from '../../deck/slides';
@@ -306,12 +306,21 @@ export function Marquee({
 export function Header({ right, title }: { right?: ReactNode; title?: string }) {
   const { slide } = useBuild();
   const ch = chapters[slide.chapter];
+  const appendix = slide.id.startsWith('A');
   return (
     <header className="hdr">
       <div>
         <B n={0} i={0}>
           <div className="eyebrow">
-            <b>{ch.no}</b>&nbsp;&nbsp;{ch.en} &nbsp;·&nbsp; {slide.id}
+            {appendix ? (
+              <>
+                <b>Appendix</b>&nbsp;&nbsp;부록 &nbsp;·&nbsp; {slide.id}
+              </>
+            ) : (
+              <>
+                <b>{ch.no}</b>&nbsp;&nbsp;{ch.en} &nbsp;·&nbsp; {slide.id}
+              </>
+            )}
           </div>
         </B>
         <h2 className="h2 hdr-title">
@@ -320,6 +329,154 @@ export function Header({ right, title }: { right?: ReactNode; title?: string }) 
       </div>
       {right}
     </header>
+  );
+}
+
+// ───────────────── v4 공통 부품 ─────────────────
+/** '**강조**' 를 강조색 굵은 글씨로 */
+export function Rich({ children }: { children: string }) {
+  return (
+    <>
+      {children
+        .split(/(\*\*[^*]+\*\*)/)
+        .filter(Boolean)
+        .map((t, i) =>
+          t.startsWith('**') ? (
+            <b key={i} className="acc">
+              {t.slice(2, -2)}
+            </b>
+          ) : (
+            <Fragment key={i}>{t}</Fragment>
+          ),
+        )}
+    </>
+  );
+}
+
+/**
+ * 빌드 n 이 보이고, 화면 전환이 끝난 뒤에 true 가 된다.
+ * CSS transition 으로 자라는 막대·고리처럼 "처음 그려질 때도 0에서 출발해야 하는" 요소에 쓴다.
+ */
+export function useLate(n = 0, extra = 0) {
+  const { build, delay } = useBuild();
+  const shown = build >= n;
+  const [on, setOn] = useState(false);
+  const first = useRef(true);
+  useEffect(() => {
+    const wait = first.current ? delay + 0.45 + extra : 0.08 + extra;
+    first.current = false;
+    if (!shown) {
+      setOn(false);
+      return;
+    }
+    const t = setTimeout(() => setOn(true), wait * 1000);
+    return () => clearTimeout(t);
+  }, [shown]);
+  return on;
+}
+
+/** 해석 카드 (예전의 "내용 들어갈 자리"를 대신한다) */
+export function Insight({ eyebrow = 'Insight', title, lines, foot }: { eyebrow?: string; title: string; lines?: string[]; foot?: string }) {
+  return (
+    <div className="glass insight">
+      <div className="eyebrow">
+        <b>{eyebrow}</b>
+      </div>
+      <div className="insight-title">
+        <Rich>{title}</Rich>
+      </div>
+      {lines && (
+        <ul className="insight-lines">
+          {lines.map((l, i) => (
+            <li key={i}>
+              <Rich>{l}</Rich>
+            </li>
+          ))}
+        </ul>
+      )}
+      {foot && <div className="caption insight-foot">{foot}</div>}
+    </div>
+  );
+}
+
+/** 비율 고리. on 이 되면 0에서 value% 까지 채워진다 */
+export function Ring({
+  value,
+  on,
+  size = 220,
+  stroke = 18,
+  color = 'var(--accent)',
+  children,
+}: {
+  value: number;
+  on: boolean;
+  size?: number;
+  stroke?: number;
+  color?: string;
+  children?: ReactNode;
+}) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="ring" style={{ width: size, height: size }}>
+      <svg width={size} height={size}>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(168,184,160,0.16)" strokeWidth={stroke} />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={c}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          style={{ strokeDashoffset: on ? c * (1 - value / 100) : c, transition: 'stroke-dashoffset 1.5s cubic-bezier(0.16, 1, 0.3, 1)' }}
+        />
+      </svg>
+      <div className="ring-in">{children}</div>
+    </div>
+  );
+}
+
+/** 3장 가설 검증 4단계 표시 — on 에 든 단계가 지금 화면에서 다루는 단계 */
+export function Stepper({ steps, on }: { steps: string[]; on: number[] }) {
+  const last = Math.max(...on);
+  return (
+    <B n={0} i={2} from="right" className="stepper">
+      <span className="stepper-cap">가설 검증</span>
+      {steps.map((s, i) => {
+        const k = i + 1;
+        const state = on.includes(k) ? 'on' : k < last ? 'done' : '';
+        return (
+          <span key={s} className={`step ${state}`}>
+            <i>{k}</i>
+            {s}
+          </span>
+        );
+      })}
+    </B>
+  );
+}
+
+/** 화면 아래 출처 띠 */
+export function SourceStrip({ source, check }: { source?: string; check?: string }) {
+  if (!source && !check) return null;
+  return (
+    <B n={0} i={9} from="none" spotlight={false} className="src-strip">
+      {source && (
+        <span className="src-strip-main">
+          <b>출처</b>
+          {source}
+        </span>
+      )}
+      {check && (
+        <span className="src-strip-check">
+          <b>확인 필요</b>
+          {check}
+        </span>
+      )}
+    </B>
   );
 }
 

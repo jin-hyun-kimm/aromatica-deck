@@ -257,13 +257,39 @@ async function main() {
     'photos/lineup.webp',
   );
 
+  // 대본(1장 리뷰·4장 비교)에 나오는 스칼프 스케일링 샴푸 — 주인공은 아니고 사진으로만 쓴다. 같은 스튜디오 컷.
+  await packshot('official/shampoo-400-front.jpg', 'products/shampoo-400.webp', { crop: V3, baseY: 1703 });
+  await packshot('official/shampoo-750-pump-front.jpg', 'products/shampoo-750-pump.webp', { crop: V3, baseY: 1692, tol: 6 });
+  // 2장 업사이클링: 추출 후 남은 로즈마리 잎을 넣은 바디 스크럽 (인스피릿 슈가 바디 스크럽 바질&버가못 300g)
+  await packshot('v4/aromatica-products/sugar-body-scrub-basil-bergamot-300g-main.jpg', 'products/body-scrub.webp', { crop: V3, baseY: 1688 });
+
   // 경쟁사 — 원본 색 그대로 (색 보정 금지)
   await packshot('brands-v3/aveda-lf-250ml.jpg', 'brands/aveda-rosemary-mint-cutout.webp', { bg: 'auto', tol: 5 });
+  await packshot('brands-v3/aveda-lf-1000ml.jpg', 'brands/aveda-rosemary-mint-1l.webp', { bg: 'auto', tol: 5 });
+  await packshot('v4/aveda/aveda-rosemary-mint-shampoo-50ml-lf.jpg', 'brands/aveda-rosemary-mint-50ml.webp', { bg: 'auto', tol: 5, baseY: 1948 });
   await alphaClean('brands-v3/dalba-official-main.png', 'brands/dalba-cutout.webp');
+  // 대본의 달바 제품 = 화이트 트러플 퍼스트 스프레이 세럼. 공식몰 컷(2026 리뉴얼 전 라벨), 흰 배경
+  await packshot('v4/dalba/dalba-first-spray-serum-100ml-official.jpg', 'brands/dalba-first-spray-serum.webp', { bg: 'auto', tol: 5 });
 
   // 원료·질감 사진
   await photo('official/rosemary-sprig-macro.jpg', 'photos/rosemary-sprig.webp');
   await photo('official/foam-macro.jpg', 'photos/foam.webp');
+
+  // 2장 원료 조달 — 스페인 토타나 산지 방문(공식 매거진). 튀니지 사진은 공식 자료에 없다: 튀니지산이라고 캡션 달지 말 것.
+  await photo('v4/sourcing/totana-rosemary-harvest-by-hand.jpg', 'photos/sourcing-harvest.webp');
+  await photo('v4/sourcing/totana-wild-rosemary-bushes.jpg', 'photos/sourcing-wild-rosemary.webp');
+  await photo('v4/sourcing/totana-distillery-rosemary-in-still.jpg', 'photos/sourcing-still.webp');
+  await photo('v4/sourcing/totana-distillery-worker-wood-fuel.jpg', 'photos/sourcing-distillery-worker.webp');
+  await photo('v4/sourcing/totana-rosemary-products-on-ground.jpg', 'photos/sourcing-products-in-field.webp');
+  // 2장 자체 추출·제조 — 공식 스마트팩토리 페이지 (세로 컷), 달임 추출 연출 컷
+  await photo('v4/factory/factory-production-mixing-tanks.jpg', 'photos/factory-mixing-tanks.webp');
+  await photo('v4/factory/factory-rnd-lab.jpg', 'photos/factory-lab.webp');
+  await photo('v4/factory/factory-solar-roof.jpg', 'photos/factory-solar-roof.webp');
+  await photo('v4/factory/extraction-decoction-rosemary-flask.jpg', 'photos/extraction-flask.webp');
+  // 5장 팝업 리필 부스의 근거 — 한국에서 실제 운영하는 리필 스테이션. 신사 컷은 두 장을 붙인 이미지라 반씩 자른다.
+  await photo('v4/refill/sinsa-refill-station-taps.jpg', 'photos/refill-station.webp', { crop: { x0: 0, y0: 0, x1: 0.579, y1: 1 } });
+  await photo('v4/refill/sinsa-refill-station-taps.jpg', 'photos/refill-tap-hand.webp', { crop: { x0: 0.581, y0: 0, x1: 1, y1: 1 } });
+  await photo('v4/refill/hanam-store-interior-refill-station.jpg', 'photos/refill-store.webp');
 
   // 로고
   const logoOut = OUT('logo/aromatica.svg');

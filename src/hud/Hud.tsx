@@ -1,4 +1,4 @@
-// SPEC §4.7 — 로즈마리 진행바 · 발표자 토스트 · 슬라이드 번호
+// SPEC §4.7 — 로즈마리 진행바 · 슬라이드 번호 (발표자 이름·교대 표시는 넣지 않는다)
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { chapters, firstIndexOfChapter, slides } from '../deck/slides';
@@ -19,7 +19,7 @@ function ProgressStem() {
     const el = path.current!;
     const L = el.getTotalLength();
     setLeaves(
-      [1, 2, 3, 4].map((c) => {
+      [1, 2, 3, 4, 5].map((c) => {
         const frac = firstIndexOfChapter(c) / (N - 1);
         const pt = el.getPointAtLength(L * frac);
         return { x: pt.x, y: pt.y, c, frac };
@@ -30,7 +30,8 @@ function ProgressStem() {
   useEffect(() => {
     const s = slides[target.index];
     const frac = (target.index + target.build / (s.builds + 1)) / (N - 1);
-    gsap.to(grow.current, { strokeDashoffset: 1 - frac, duration: 0.9, ease: 'power3.out' });
+    // SVG 속성으로 넣는다 (CSS 속성이면 GSAP가 반올림해 선이 전부 아니면 전무로만 그려진다)
+    gsap.to(grow.current, { attr: { 'stroke-dashoffset': 1 - frac }, duration: 0.9, ease: 'power3.out' });
   }, [target]);
 
   return (
@@ -51,11 +52,12 @@ function ProgressStem() {
               goToChapter(l.c);
             }}
           >
-            <rect x={-26} y={-44} width={52} height={70} fill="transparent" />
+            <rect x={-26} y={-34} width={108} height={60} fill="transparent" />
             <g transform={`rotate(${up ? -38 : -142}) scale(${up ? 1 : -1} 1)`}>
               <path className="leaf-shape" d="M0 0 C 8 -9, 24 -11, 36 -3 C 24 4, 9 5, 0 0 Z" />
             </g>
-            <text className="leaf-label" y={-30} textAnchor="middle">
+            {/* 번호는 잎 오른쪽, 줄기 바로 위 — 화면 아래 출처 띠와 겹치지 않게 */}
+            <text className="leaf-label" x={42} y={-7} textAnchor="start">
               {chapters[l.c].no}
             </text>
           </g>
@@ -88,34 +90,6 @@ function SlideCounter() {
   );
 }
 
-function PresenterToast() {
-  const chapter = useDeck((s) => slides[s.view.index].chapter);
-  const transitioning = useDeck((s) => s.transitioning);
-  const [show, setShow] = useState<{ c: number; k: number } | null>(null);
-  const last = useRef<number>(-1);
-  useEffect(() => {
-    if (transitioning) return;
-    if (chapter !== last.current) {
-      if (last.current !== -1 && chapter >= 1 && chapter <= 4) setShow({ c: chapter, k: Date.now() });
-      last.current = chapter;
-    }
-  }, [chapter, transitioning]);
-  useEffect(() => {
-    if (!show) return;
-    const t = setTimeout(() => setShow(null), 2700);
-    return () => clearTimeout(t);
-  }, [show]);
-  if (!show) return null;
-  const ch = chapters[show.c];
-  return (
-    <div key={show.k} className="glass presenter-toast">
-      <span className="pt-ch">CHAPTER {ch.no}</span>
-      <span className="pt-dot">·</span>
-      <span>발표 {ch.presenter}</span>
-    </div>
-  );
-}
-
 export function Hud() {
   const started = useDeck((s) => s.started);
   if (!started) return null;
@@ -123,7 +97,6 @@ export function Hud() {
     <div className="hud">
       <ProgressStem />
       <SlideCounter />
-      <PresenterToast />
     </div>
   );
 }

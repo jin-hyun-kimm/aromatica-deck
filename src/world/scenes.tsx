@@ -608,32 +608,33 @@ const dropFrag = `uniform vec3 uRim; varying vec3 vN; varying vec3 vW;
 }`;
 
 // 슬라이드별 방울 배치 [x, y, scale] — 오버레이 글자·카드와 겹치지 않게
+const HIDE: [number, number, number][] = [
+  [-3.2, -4, 0],
+  [0, -4, 0],
+  [3.2, -4, 0],
+];
 const DROP_LAYOUT: Record<string, [number, number, number][]> = {
   '4-0': [
     [2.0, 1.15, 0.72],
     [3.75, -0.25, 0.8],
     [2.25, -1.45, 0.66],
   ], // 커버: 오른쪽에 삼각형으로 모임
-  '4-1': [
-    [-3.2, 0, 0],
-    [0, 0, 0],
-    [3.2, 0, 0],
-  ], // 아베다: 제품은 오버레이의 선명한 컷으로 보여준다 (방울은 숨김)
-  '4-2': [
-    [-3.2, 0, 0],
-    [0, 0, 0],
-    [3.2, 0, 0],
-  ], // 달바: 위와 같음
-  '4-3': [
-    [-3.2, -4, 0],
-    [0, -4, 0],
-    [3.2, -4, 0],
-  ], // 비교표: 헤더에 제품 이미지가 있으므로 숨김
+  // 표·카드 화면은 제품을 오버레이의 선명한 컷으로 보여준다 (방울은 숨김)
+  '4-1': HIDE,
+  '4-2': HIDE,
+  '4-3': HIDE,
   '4-4': [
-    [-1.9, -1.75, 0.42],
-    [0, -1.75, 0.42],
-    [1.9, -1.75, 0.42],
+    [-1.9, -1.82, 0.36],
+    [0, -1.82, 0.36],
+    [1.9, -1.82, 0.36],
   ], // 시사점: 카드 아래 작게 한 줄
+  '4-5': HIDE,
+  '4-6': HIDE,
+  '4-7': [
+    [-1.9, -1.82, 0.34],
+    [0, -1.82, 0.34],
+    [1.9, -1.82, 0.34],
+  ],
 };
 
 function BrandDrop({ idx, img, rim, phase }: { idx: number; img: string; rim: string; phase: number }) {
@@ -710,13 +711,14 @@ export function BenchmarkScene() {
     <group>
       <BackGlow position={[0, 0.3, -3.2]} scale={[18, 10]} color="#7E7E58" strength={0.3} />
       <BrandDrop idx={0} img={IMG.avedaCutout} rim="#B8957F" phase={0} />
-      <BrandDrop idx={1} img={IMG.dalbaCutout} rim="#C99A4B" phase={1.7} />
-      <BrandDrop idx={2} img={IMG.rootEnhancer} rim="#D4D06A" phase={3.1} />
+      <BrandDrop idx={1} img={IMG.dalbaMist} rim="#C99A4B" phase={1.7} />
+      <BrandDrop idx={2} img={IMG.shampoo} rim="#D4D06A" phase={3.1} />
       <LeafParticles count={50} tint="#A8B89C" center={[0, 0, -5]} />
     </group>
   );
 }
 
 useTexture.preload(IMG.avedaCutout);
-useTexture.preload(IMG.dalbaCutout);
+useTexture.preload(IMG.dalbaMist);
+useTexture.preload(IMG.shampoo);
 useTexture.preload(IMG.rootEnhancer);

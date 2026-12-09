@@ -1,5 +1,5 @@
 // KPIGrid(벤토) · LineChart · BarChart · StackedShare · ComboChart · ReviewCards
-import { B, CountUp, ExBadge, Header, Marquee, PH, ProductLineup, Stars, Txt, useBuild, useShown } from '../components/ui';
+import { B, CountUp, ExBadge, Header, Insight, Marquee, PH, ProductLineup, RefChip, Rich, Ring, Stars, Stepper, Txt, useBuild, useLate, useShown } from '../components/ui';
 import { BottleGauge, ComboChart, HBarChart, LineChart, Sparkline, StackedBars, type Series } from '../components/charts';
 import { IMG } from '../../assets/manifest';
 import type { TplProps } from '../SlideView';
@@ -18,8 +18,9 @@ function spanSize(col: string, row: string) {
   return { w: cs * colW + (cs - 1) * GRID.gap, h: rs * rowH + (rs - 1) * GRID.gap };
 }
 
+type Pair = { label: string; a: { value: number; note?: string }; b: { value: number; note?: string } };
 type Cell = {
-  kind: 'kpi' | 'chart' | 'image' | 'photo' | 'gauge' | 'ph' | 'strategy';
+  kind: 'kpi' | 'chart' | 'image' | 'photo' | 'gauge' | 'ph' | 'strategy' | 'note' | 'shift' | 'bars' | 'segments' | 'pairs' | 'ring' | 'fromto' | 'stats' | 'table';
   n: number;
   col: string;
   row: string;
@@ -30,12 +31,16 @@ type Cell = {
   prefix?: string;
   unit?: string;
   delta?: string;
+  /** kpi: 숫자 바로 아래 작은 보조 줄 (예: 원 단위 환산 전 달러 금액) */
+  sub?: string;
   spark?: number[];
   chart?: 'line' | 'stacked';
   title?: string;
   labels?: string[];
   series?: Series[];
   stacks?: Series[];
+  /** chart(stacked): 막대 위에 합계 표시 */
+  total?: boolean;
   img?: keyof typeof IMG;
   caption?: string;
   /** image 칸: 주인공 제품 뒤로 로즈마리 라인업을 함께 세운다 */
@@ -43,14 +48,35 @@ type Cell = {
   /** kpi 칸: 등장할 때 숫자가 화면 가운데에서 크게 세어진 뒤 카드 자리로 줄어든다 (슬라이드당 1개만) */
   hero?: boolean;
   no?: string;
+  /** 근거 화면으로 가는 칩 */
+  ref?: string;
+  tone?: 'alert' | 'accent' | 'plain';
+  // note · table
+  lines?: string[];
+  rows?: [string, string][];
+  // shift · fromto
+  from?: { title?: string; hint?: string; value?: number; label?: string };
+  to?: { title?: string; hint?: string; value?: number; label?: string };
+  // bars
+  items?: { label: string; value: number; highlight?: boolean }[];
+  suffix?: string;
+  // segments
+  big?: string;
+  segments?: { label: string; value: number; text?: string; accent?: boolean; alert?: boolean }[];
+  // pairs
+  names?: [string, string];
+  pairs?: Pair[];
+  // stats
+  stats?: { label: string; value: number; decimals?: number; prefix?: string; unit: string; hint?: string }[];
 };
 
 // ═════════════════ KPIGrid ═════════════════
 export function KPIGrid({ props }: TplProps) {
   const cells = (props.cells ?? []) as Cell[];
+  const stepper = props.stepper as { steps: string[]; on: number[] } | undefined;
   return (
     <>
-      <Header />
+      <Header right={stepper && <Stepper steps={stepper.steps} on={stepper.on} />} />
       <div
         className="bento"
         style={{
@@ -74,19 +100,86 @@ export function KPIGrid({ props }: TplProps) {
   );
 }
 
+const signed = (v: number, d = 1) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(d)}%`;
+
+/** 두 값을 나란히 비교하는 막대 (음수는 0 기준선 왼쪽으로) */
+function Pairs({ c, w, on }: { c: Cell; w: number; on: boolean }) {
+  const rows = c.pairs ?? [];
+  const vals = rows.flatMap((r) => [r.a.value, r.b.value]);
+  const min = Math.min(0, ...vals);
+  const max = Math.max(0, ...vals);
+  const labelW = rows.some((r) => r.label) ? 170 : 0;
+  const hasNote = rows.some((r) => r.a.note || r.b.note);
+  const textW = hasNote ? 330 : 130;
+  const negPad = min < 0 ? 120 : 0;
+  const BW = Math.max(120, w - 64 - labelW - textW - negPad);
+  const k = BW / (max - min || 1);
+  const x0 = negPad + (0 - min) * k;
+  const area = negPad + BW + textW;
+  const bar = (v: { value: number; note?: string }, cls: string, delay: number) => {
+    const width = Math.abs(v.value) * k;
+    const left = v.value >= 0 ? x0 : x0 - width;
+    return (
+      <div className={`pr-bar ${cls} ${v.value < 0 ? 'neg' : ''}`}>
+        <i style={{ left, width: on ? width : 0, transitionDelay: `${delay}s`, ...(v.value < 0 ? { left: 'auto', right: area - x0 } : {}) }} />
+        <span className="pr-val" style={v.value >= 0 ? { left: x0 + width + 14 } : { right: area - left + 14 }}>
+          <b className="num">{signed(v.value)}</b>
+          {v.note && <em>{v.note}</em>}
+        </span>
+      </div>
+    );
+  };
+  return (
+    <div className="glass pr-card">
+      <div className="card-title">{c.title}</div>
+      {c.names && (
+        <div className="legend pr-legend">
+          <span className="legend-item">
+            <i style={{ background: 'var(--sage-dim)' }} />
+            {c.names[0]}
+          </span>
+          <span className="legend-item">
+            <i style={{ background: c.tone === 'alert' ? 'var(--alert)' : 'var(--accent)' }} />
+            {c.names[1]}
+          </span>
+        </div>
+      )}
+      <div className="pr-rows">
+        {rows.map((r, ri) => (
+          <div className="pr-row" key={ri}>
+            {labelW > 0 && (
+              <div className="pr-label" style={{ width: labelW }}>
+                {r.label}
+              </div>
+            )}
+            <div className={`pr-bars ${c.tone === 'alert' ? 'alert' : ''}`} style={{ width: area }}>
+              {min < 0 && <span className="pr-zero" style={{ left: x0 }} />}
+              {bar(r.a, 'a', ri * 0.2)}
+              {bar(r.b, 'b', ri * 0.2 + 0.15)}
+            </div>
+          </div>
+        ))}
+      </div>
+      {c.hint && <div className="caption pr-hint">{c.hint}</div>}
+    </div>
+  );
+}
+
 function CellView({ c }: { c: Cell }) {
   const shown = useShown(c.n);
+  const late = useLate(c.n);
   const { w, h } = spanSize(c.col, c.row);
   switch (c.kind) {
     case 'kpi':
       return (
-        <div className="glass kpi">
-          <ExBadge />
+        <div className={`glass kpi ${c.tone ?? ''}`}>
           <div className="kpi-label">{c.label}</div>
           <KpiValue c={c} shown={shown} />
+          {c.sub && <div className="kpi-sub">{c.sub}</div>}
           <div className="kpi-foot">
-            {c.delta && <span className="delta">{c.delta.startsWith('+') ? '▲ ' : ''}<Txt>{c.delta}</Txt></span>}
-            {c.hint && <span className="kpi-hint"><Txt>{c.hint}</Txt></span>}
+            {c.delta && <span className="delta">{c.delta.startsWith('+') ? '▲ ' : ''}{c.delta}</span>}
+            {c.hint && <span className="kpi-hint">{c.hint}</span>}
+            {c.ref && <RefChip id={c.ref} />}
           </div>
           {c.spark && h >= 320 && (
             <div className="kpi-spark">
@@ -100,10 +193,9 @@ function CellView({ c }: { c: Cell }) {
       const chh = h - 130;
       return (
         <div className="glass chart-card">
-          <ExBadge />
           <div className="card-title">{c.title}</div>
           {c.chart === 'line' && c.series && <LineChart width={cw} height={chh} labels={c.labels!} series={c.series} drawn={shown} />}
-          {c.chart === 'stacked' && c.stacks && <StackedBars width={cw} height={chh} labels={c.labels!} stacks={c.stacks} drawn={shown} />}
+          {c.chart === 'stacked' && c.stacks && <StackedBars width={cw} height={chh} labels={c.labels!} stacks={c.stacks} drawn={shown} showTotal={c.total} />}
           <Legend series={(c.series ?? c.stacks)!} />
         </div>
       );
@@ -115,11 +207,11 @@ function CellView({ c }: { c: Cell }) {
           {c.lineup ? (
             <ProductLineup heroH={Math.min(470, h * 0.62)} className="img-lineup" />
           ) : (
-            <img className="product pop" src={IMG[c.img!]} alt="" style={{ height: Math.min(h * 0.74, 560) }} />
+            <img className="product pop" src={IMG[c.img!]} alt="" style={{ height: Math.min(h * 0.7, 520) }} />
           )}
           <div className="img-caption">
             <b>{c.caption}</b>
-            {c.lineup && <span>로즈마리 스칼프 라인 5종 중 주력</span>}
+            {c.sub && <span>{c.sub}</span>}
           </div>
         </div>
       );
@@ -133,14 +225,181 @@ function CellView({ c }: { c: Cell }) {
     case 'gauge':
       return (
         <div className="glass gauge-card">
-          <ExBadge />
           <div className="kpi-label">{c.label}</div>
-          <BottleGauge value={c.value ?? 0} on={shown} height={Math.min(h - 170, 470)} />
+          <BottleGauge value={c.value ?? 0} on={shown} height={Math.min(h - 200, 440)} />
           <div className="kpi-value gauge-val">
-            <CountUp value={c.value ?? 0} active={shown} />
+            <CountUp value={c.value ?? 0} decimals={c.decimals ?? 0} active={shown} />
             <span className="kpi-unit">{c.unit}</span>
           </div>
-          <div className="caption">병의 원액 수위 = 가동률</div>
+          <div className="caption gauge-cap">{c.caption ?? '병의 원액 수위 = 가동률'}</div>
+        </div>
+      );
+    case 'note':
+      return (
+        <div className={`glass note ${c.tone ?? ''}`}>
+          {c.title && (
+            <div className="eyebrow">
+              <b>{c.title}</b>
+            </div>
+          )}
+          {c.label && (
+            <div className="note-title">
+              <Rich>{c.label}</Rich>
+            </div>
+          )}
+          {c.lines && (
+            <ul className="note-lines">
+              {c.lines.map((l, i) => (
+                <li key={i}>
+                  <Rich>{l}</Rich>
+                </li>
+              ))}
+            </ul>
+          )}
+          {c.ref && <RefChip id={c.ref} />}
+        </div>
+      );
+    case 'shift':
+      return (
+        <div className={`glass shift ${late ? 'on' : ''}`}>
+          <div className="shift-side from">
+            <span className="shift-cap">예전</span>
+            <div className="shift-title">{c.from?.title}</div>
+            <div className="shift-hint">{c.from?.hint}</div>
+          </div>
+          <svg className="shift-arrow" width={150} height={60} viewBox="0 0 150 60">
+            <path d="M 8 30 H 126" pathLength={1} />
+            <path d="M 108 12 L 136 30 L 108 48" pathLength={1} />
+          </svg>
+          <div className="shift-side to">
+            <span className="shift-cap">지금</span>
+            <div className="shift-title">{c.to?.title}</div>
+            <div className="shift-hint">{c.to?.hint}</div>
+          </div>
+        </div>
+      );
+    case 'bars':
+      return (
+        <div className="glass chart-card bars-card">
+          <div className="card-title">{c.title}</div>
+          <div className="hbar-wrap hl-on">
+            <HBarChart width={w - 56} items={c.items ?? []} rowH={Math.min(86, (h - 100) / Math.max(1, (c.items ?? []).length))} drawn={shown} prefix={c.prefix} suffix={c.suffix ?? '%'} />
+          </div>
+          {c.hint && <div className="caption">{c.hint}</div>}
+        </div>
+      );
+    case 'segments':
+      return (
+        <div className="glass seg-card">
+          <div className="kpi-label">{c.label}</div>
+          {c.big && (
+            <div className={`seg-big num ${c.tone ?? ''}`}>
+              {c.big}
+              <span>{c.unit}</span>
+            </div>
+          )}
+          <div className={`seg-bar ${late ? 'on' : ''}`}>
+            {(c.segments ?? []).map((s, i) => (
+              <div key={s.label} className={`seg ${s.accent ? 'acc' : ''} ${s.alert ? 'alert' : ''}`} style={{ flex: s.value, transitionDelay: `${i * 0.12}s` }}>
+                <b className="num">{s.text ?? `${s.value}%`}</b>
+                <span>{s.label}</span>
+              </div>
+            ))}
+          </div>
+          {c.hint && <div className="caption seg-hint">{c.hint}</div>}
+        </div>
+      );
+    case 'pairs':
+      return <Pairs c={c} w={w} on={late} />;
+    case 'ring':
+      return (
+        <div className={`glass ring-card ${w < 520 ? 'col' : ''}`}>
+          <Ring value={c.value ?? 0} on={late} size={w < 520 ? Math.min(h - 180, 180) : Math.min(h - 64, 220)} stroke={18} color={c.tone === 'alert' ? 'var(--alert)' : 'var(--accent)'}>
+            <span className="ring-val">
+              <CountUp value={c.value ?? 0} decimals={c.decimals ?? 0} active={shown} suffix="%" />
+            </span>
+          </Ring>
+          <div className="ring-text">
+            <div className="note-title">
+              <Rich>{c.label ?? ''}</Rich>
+            </div>
+            {c.lines && (
+              <ul className="note-lines">
+                {c.lines.map((l, i) => (
+                  <li key={i}>
+                    <Rich>{l}</Rich>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {c.ref && <RefChip id={c.ref} />}
+          </div>
+        </div>
+      );
+    case 'fromto': {
+      const f = c.from?.value ?? 0;
+      const t = c.to?.value ?? 0;
+      const mx = Math.max(f, t) || 1;
+      const d = c.decimals ?? 0;
+      return (
+        <div className={`glass ft-card ${c.tone ?? ''}`}>
+          <div className="kpi-label">{c.label}</div>
+          <div className="ft-row">
+            <div className="ft-side">
+              <span className="ft-cap">{c.from?.label}</span>
+              <div className="ft-val num">
+                {f.toFixed(d)}
+                <span>{c.unit}</span>
+              </div>
+              <div className="ft-track">
+                <i style={{ width: late ? `${(f / mx) * 100}%` : 0 }} />
+              </div>
+            </div>
+            <div className="ft-arrow">→</div>
+            <div className="ft-side to">
+              <span className="ft-cap">{c.to?.label}</span>
+              <div className="ft-val num">
+                <CountUp value={t} decimals={d} active={shown} duration={1.6} />
+                <span>{c.unit}</span>
+              </div>
+              <div className="ft-track">
+                <i style={{ width: late ? `${(t / mx) * 100}%` : 0, transitionDelay: '0.35s' }} />
+              </div>
+            </div>
+          </div>
+          {c.hint && <div className="caption ft-hint">{c.hint}</div>}
+        </div>
+      );
+    }
+    case 'stats':
+      return (
+        <div className="glass stats-card">
+          {(c.stats ?? []).map((s) => (
+            <div key={s.label} className="stat">
+              <div className="kpi-label">{s.label}</div>
+              <div className="stat-val">
+                <CountUp value={s.value} decimals={s.decimals ?? 0} prefix={s.prefix} active={shown} />
+                <span className="kpi-unit">{s.unit}</span>
+              </div>
+              {s.hint && <div className="caption">{s.hint}</div>}
+            </div>
+          ))}
+        </div>
+      );
+    case 'table':
+      return (
+        <div className="glass tb-card">
+          <div className="card-title">{c.title}</div>
+          <div className="tb-rows">
+            {(c.rows ?? []).map(([k, v]) => (
+              <div key={k} className="tb-row">
+                <span className="tb-k">{k}</span>
+                <span className="tb-v">
+                  <Rich>{v}</Rich>
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       );
     case 'strategy':
@@ -257,14 +516,21 @@ export function BarChartT({ props }: TplProps) {
 
 // ═════════════════ StackedShare ═════════════════
 export function StackedShareT({ props }: TplProps) {
-  const p = props as { chartTitle: string; labels: string[]; domestic: number[]; overseas: number[]; insight: Insight };
-  const share = p.labels.map((_, i) => Math.round((p.overseas[i] / (p.overseas[i] + p.domestic[i])) * 100));
+  const p = props as {
+    chartTitle: string;
+    labels: string[];
+    domestic: number[];
+    overseas: number[];
+    /** 공시된 해외 비중(%). 없으면 매출로 계산한다 */
+    share?: number[];
+    insight: { eyebrow?: string; title: string; lines?: string[]; foot?: string };
+  };
+  const share = p.share ?? p.labels.map((_, i) => Math.round((p.overseas[i] / (p.overseas[i] + p.domestic[i])) * 1000) / 10);
   const lineOn = useShown(1);
   return (
     <>
       <Header />
       <B n={0} i={1} className="glass chart-main" style={{ left: 120, top: 262, width: 1180, height: 720 }}>
-        <ExBadge />
         <div className="card-title">{p.chartTitle}</div>
         <StackedBars
           width={1124}
@@ -278,13 +544,13 @@ export function StackedShareT({ props }: TplProps) {
           shareOn={lineOn}
         />
         <div className="legend">
-          <span className="legend-item"><i style={{ background: 'var(--sage-dim)' }} />국내 매출</span>
-          <span className="legend-item"><i style={{ background: 'var(--accent)' }} />해외 매출</span>
+          <span className="legend-item"><i style={{ background: 'var(--sage-dim)' }} />내수 매출</span>
+          <span className="legend-item"><i style={{ background: 'var(--accent)' }} />해외(수출) 매출</span>
           <span className="legend-item"><i className="legend-line" />해외 비중 (%)</span>
         </div>
       </B>
       <B n={2} i={0} from="right" className="side-col" style={{ left: 1336, top: 262, width: 464, height: 720 }}>
-        <PH label={p.insight.label} hint={p.insight.hint} className="fill" />
+        <Insight {...p.insight} />
       </B>
     </>
   );
