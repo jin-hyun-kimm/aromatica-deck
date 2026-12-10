@@ -111,7 +111,7 @@ export function Verify({ props }: TplProps) {
             <CountUp value={summary.mismatch} active={sumOn} />
             <span>불일치</span>
           </div>
-          <div className="vf-count warn">
+          <div className={`vf-count ${summary.check ? 'warn' : 'zero'}`}>
             <CountUp value={summary.check} active={sumOn} />
             <span>확인 필요</span>
           </div>

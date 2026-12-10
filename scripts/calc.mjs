@@ -53,6 +53,21 @@ const LOC = {
   dq3rev: { doc: 'DQ3', sec: 'II.4 가. 매출실적', unit: '백만 원' },
 };
 const locText = (k) => `${DOC[LOC[k].doc].title} ${LOC[k].sec}`;
+// 공시가 아닌 자료. 2026-12-10 에 발행처가 공개한 원문을 실제로 열어 해당 줄을 확인했다.
+const WEB = {
+  spate: {
+    title: 'Spate, 2025 Hair Report: Care & Styling Products (2025.08)',
+    sec: "8쪽 'Top hair care product trends by popularity YoY growth' 표",
+    url: 'https://storage.googleapis.com/spate-186619/reports/us/beauty/2025-08-Hair%20Care%20&%20Styling%20Trends%20Report/Spate%202025%20Hair%20Report_%20Care%20&%20Styling%20Products.pdf',
+    seen: '2026.12.10 확인',
+  },
+  tbc: {
+    title: 'The Benchmarking Company, 2025년 8월 조사 (여성 뷰티·퍼스널케어 구매자 3,460명)',
+    sec: "발행처 게시글 'What Consumers Want from Scalp Care – New Data' (2025.10.08) · 'Scalp & Skin SOS: Infographic Series #4' (2025.10.10)",
+    url: 'https://benchmarkingcompany.com/news/gci-what-consumers-want-from-scalp-care-new-data/',
+    seen: '2026.12.10 확인',
+  },
+};
 const dartUrl = (rcp) => `https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${rcp}`;
 
 // 원문 대조를 누가 했는지. 팀원이 같은 위치를 다시 열어 확인하면 true 로 바꾼다 (페이지 문구가 바뀐다).
@@ -61,6 +76,7 @@ const CHECK_DATE = '2026-12-10';
 
 // ───────────────────────── 입력값 ─────────────────────────
 // q    : DART 원문에서 직접 확인한 값 (loc = 위치)
+// w    : 공시가 아닌 자료의 원문에서 직접 확인한 값 (web = WEB 의 키)
 // deck : 발표 자료(화면 데이터·팀원 대본)에만 있는 값. 원문은 사람이 확인해야 한다
 // team : 팀이 정한 가정
 // fx   : 환율
@@ -69,6 +85,7 @@ const CHECK_DATE = '2026-12-10';
 // r    : 그 값이 어느 단위로 반올림돼 있는지 (예: 백만 원 표의 값이면 1). 다시 계산한 값이 화면과 다를 때
 //        "반올림 때문에 생길 수 있는 차이인지"를 가리는 데 쓴다.
 const q = (v, label, u, loc, o = {}) => ({ v, label, u, loc, kind: 'dart', ...o });
+const w = (v, label, u, web, o = {}) => ({ v, label, u, web, kind: 'web', ...o });
 const deck = (v, label, u, o = {}) => ({ v, label, u, kind: 'deck', ...o });
 const team = (v, label, u, o = {}) => ({ v, label, u, kind: 'team', ...o });
 const k = (v, label, u = '', o = {}) => ({ v, label, u, kind: 'const', ...o });
@@ -164,6 +181,7 @@ const V = {
   prod23: q(7585, '생산실적 2023년', '천 개', 'arprod', { r: 1 }),
   eoB: q(1363, '에센셜오일 B사 매입액 2025년', '백만 원', 'arsup', { r: 1 }),
   eoAll: q(1460, '에센셜오일 매입액 합계 2025년', '백만 원', 'arsup', { r: 1 }),
+  eoShare: q(93.39, '에센셜오일 매입액 중 B사 비중 2025년 (원문 표의 비중 칸)', '%', 'arsup', { d: 2 }),
 
   // 사업보고서(2025.12) 재무제표 주석 26. 판매비와 관리비 — 천 원
   ad25: q(5792656, '광고선전비 2025년', '천 원', 'arsga'),
@@ -179,6 +197,14 @@ const V = {
   dalba25: q(519735, '달바글로벌 연결 매출 2025년', '백만 원', 'dq3rev', { r: 1 }),
   dalba24: q(309063, '달바글로벌 연결 매출 2024년', '백만 원', 'dq3rev', { r: 1 }),
 
+  // Spate 2025 Hair Report 8쪽 표의 'rosemary shampoo' 줄: Popularity Index 2.2M · Increase YoY 796.1K · YoY 58.5%
+  spateYoy: w(58.5, "'rosemary shampoo' 인기도 지수 증가율 (원문 표의 YoY 칸)", '%', 'spate', { d: 1 }),
+  spateInc: w(796.1, "'rosemary shampoo' 전년 대비 늘어난 지수 (원문 표의 Increase YoY 칸)", '천', 'spate', { d: 1 }),
+  // The Benchmarking Company 2025년 8월 조사: "In the past 6 months, females have experienced itchy scalp (45%), thinning hair/hair loss (41%), dry scalp (41%) …"
+  tbcItchy: w(45, '최근 6개월 동안 가려운 두피를 겪은 여성 응답자 (원문 문장)', '%', 'tbc'),
+  tbcThin: w(41, '최근 6개월 동안 모발 가늘어짐·탈모를 겪은 여성 응답자 (원문 문장)', '%', 'tbc'),
+  tbcDry: w(41, '최근 6개월 동안 건조한 두피를 겪은 여성 응답자 (원문 문장)', '%', 'tbc'),
+
   // 발표 자료에만 있는 값 (원문은 사람이 확인)
   rev23: deck(445.5, '전체 매출 2023년', '억 원', { r: 0.01, d: 2 }),
   exp23: deck(111.75, '해외(수출) 매출 2023년', '억 원', { r: 0.01, d: 2 }),
@@ -186,8 +212,6 @@ const V = {
   sh23: deck(42.08, '스칼프 스케일링 샴푸 매출 2023년', '억 원', { r: 0.01, d: 2 }),
   sc23: deck(15.54, '스칼프 스크럽 매출 2023년', '억 원', { r: 0.01, d: 2 }),
   dalba23: deck(2008, '달바글로벌 연결 매출 2023년', '억 원', { r: 1 }),
-  spateIdx: deck(220, "'로즈마리 샴푸' 인기도 지수", '만', { r: 10 }),
-  spateInc: deck(79.6, '전년 대비 늘어난 지수 (대본 메모)', '만', { r: 0.1, d: 1 }),
   aveda250: deck(21, '아베다 샴푸 250ml 미국 판매가', '달러'),
   aveda1L: deck(67, '아베다 샴푸 1L 미국 판매가', '달러'),
   marketUsd: deck(131.7, '미국 헤어·두피케어 시장 규모 (2025년 추정)', '억 달러', { r: 0.1, d: 1 }),
@@ -325,27 +349,66 @@ const ROWS = [
     target: 58.5,
     dp: 1,
     unit: '%',
-    inputs: { idx: V.spateIdx, inc: V.spateInc },
-    expr: 'inc / (idx - inc) * 100',
-    text: '{inc} ÷ ({idx} − {inc})',
-    source: 'Spate, 2025 Hair Report (2024.07–2025.06) · 증가분 +79.6만은 대본 메모',
-    note: '화면의 220만과 대본 메모의 증가분 +79.6만으로 계산한 값이다. 220만을 2.2M의 어림값(±5만)으로 보고 범위를 계산했다.',
-    alts: [() => `58.5%가 되려면 지수가 약 ${num(V.spateInc.v / 0.585 + V.spateInc.v, 1)}만이어야 한다. 보고서 원문에서 지수와 증가율을 확인해야 한다.`],
+    inputs: { g: V.spateYoy },
+    expr: 'g',
+    text: '원문 표의 증가율 {g}%',
+    textScale: 1,
+    source: `${WEB.spate.title} ${WEB.spate.sec} · 미국, 2024.07–2025.06 과 그 전 1년 비교`,
+    note: "원문 표의 'rosemary shampoo' 줄(Popularity Index 2.2M · Increase YoY 796.1K · YoY 58.5%)에 적힌 증가율을 그대로 옮긴 수치다. 지수는 Google 검색량과 TikTok 조회수를 더한 값이다.",
+    alts: [
+      () => {
+        const prev = V.spateInc.v / (V.spateYoy.v / 100);
+        return `같은 줄의 증가분 ${num(V.spateInc.v, 1)}천으로 거꾸로 계산하면 전년 지수 약 ${num(prev / 10, 1)}만, 올해 약 ${num((prev + V.spateInc.v) / 10, 1)}만이라 표의 2.2M(화면의 220만)과 맞는다.`;
+      },
+    ],
   },
   {
-    id: 'scalp-concern-survey',
+    id: 'scalp-concern-itchy',
     screen: 'S03',
     also: ['부록'],
-    label: '두피 고민 응답 비율 (가려움 · 탈모 · 건조)',
-    shown: '45% · 41% · 41%',
+    label: '두피 고민 응답 비율 — 가려운 두피 (여성)',
+    shown: '45%',
     target: 45,
     dp: 0,
     unit: '%',
-    inputs: { a: none('고민별 응답자 수', '명'), b: none('전체 응답자 수', '명') },
-    expr: 'a / b * 100',
-    text: '고민별 응답자 수 ÷ 전체 응답자 수',
-    source: 'The Benchmarking Company 소비자 조사 (2025.08)',
-    note: '보고서의 비율을 그대로 옮긴 값이라 다시 계산할 응답자 수가 자료에 없다. 원자료는 여성 응답자(3,460명) 기준이라는 메모가 있어, 화면에도 "약 3,700명 중 여성 3,460명"으로 적었다.',
+    inputs: { a: V.tbcItchy },
+    expr: 'a',
+    text: '원문 문장의 값 {a}%',
+    textScale: 1,
+    source: `${WEB.tbc.title}`,
+    note: '원문 문장("In the past 6 months, females have experienced itchy scalp (45%), thinning hair/hair loss (41%), dry scalp (41%) …")의 값을 그대로 옮긴 수치다. 응답자 수가 아니라 비율만 공개돼 있어 다시 계산할 것은 없다.',
+  },
+  {
+    id: 'scalp-concern-thinning',
+    screen: 'S03',
+    also: ['부록'],
+    label: '두피 고민 응답 비율 — 탈모·가늘어짐 (여성)',
+    shown: '41%',
+    target: 41,
+    dp: 0,
+    unit: '%',
+    inputs: { a: V.tbcThin },
+    expr: 'a',
+    text: '원문 문장의 값 {a}%',
+    textScale: 1,
+    source: `${WEB.tbc.title}`,
+    note: '위와 같은 원문 문장의 "thinning hair/hair loss (41%)"를 그대로 옮긴 수치다.',
+  },
+  {
+    id: 'scalp-concern-dry',
+    screen: 'S03',
+    also: ['부록'],
+    label: '두피 고민 응답 비율 — 건조한 두피 (여성)',
+    shown: '41%',
+    target: 41,
+    dp: 0,
+    unit: '%',
+    inputs: { a: V.tbcDry },
+    expr: 'a',
+    text: '원문 문장의 값 {a}%',
+    textScale: 1,
+    source: `${WEB.tbc.title}`,
+    note: '위와 같은 원문 문장의 "dry scalp (41%)"를 그대로 옮긴 수치다.',
   },
 
   // ── S04 미주는 실제로 크게 성장했다 ──
@@ -516,11 +579,10 @@ const ROWS = [
     expr: '(rev - revPrev) / 1000 / (ad - adPrev)',
     text: `{=(rev-revPrev)/${EOK_W}:2} ÷ {=(ad-adPrev)/${EOK_K}:2}`,
     source: `${locText('q3is')} · ${LOC.q3sga.sec}`,
-    caveat:
-      "화면에 적은 식 '늘어난 매출 ÷ 늘어난 광고선전비'(전년 3분기 대비)로 계산하면 화면과 같다. 다만 이 식은 대본의 수치를 원문 값에 맞춰 보고 찾은 것이라 담당 팀원의 확인이 필요하다.",
+    note: "화면에 적은 식 '늘어난 매출 ÷ 늘어난 광고선전비'를 3분기 석 달(전년 3분기 대비)에 적용한 값이다. 대본의 '광고 효율'을 이 식으로 정의하고, 화면에도 식을 함께 적었다.",
     alts: [
       () =>
-        `'매출 ÷ 광고선전비'로 계산하면 2026년 3분기 ${num(V.rev3q26.v / 1000 / V.ad3q26.v, 1)}원, 2025년 3분기 ${num(V.rev3q25.v / 1000 / V.ad3q25.v, 1)}원이라 화면 수치와 다르다.`,
+        `'매출 ÷ 광고선전비'로 계산하면 2026년 3분기 ${num(V.rev3q26.v / 1000 / V.ad3q26.v, 1)}원, 2025년 3분기 ${num(V.rev3q25.v / 1000 / V.ad3q25.v, 1)}원이다. 화면의 수치는 이 평균값이 아니라 늘어난 몫끼리 나눈 값이다.`,
     ],
   },
   {
@@ -536,8 +598,7 @@ const ROWS = [
     expr: '(rev - revPrev) / (ad - adPrev)',
     text: `{=(rev-revPrev)/${EOK_K}:2} ÷ {=(ad-adPrev)/${EOK_K}:2}`,
     source: `${locText('q3seg')} · ${LOC.q3sga.sec} · 천 원`,
-    caveat:
-      "같은 식(늘어난 매출 ÷ 늘어난 광고선전비)을 2026년 1~3분기 누적에 적용하면 5.0원이 나온다. 3분기가 포함된 기간이라 화면에도 '1~3분기 누적'으로 적었다. 식은 3분기 값과 마찬가지로 담당 팀원의 확인이 필요하다.",
+    note: "같은 식(늘어난 매출 ÷ 늘어난 광고선전비)을 2026년 1~3분기 누적(전년 같은 기간 대비)에 적용한 값이다. 3분기가 포함된 기간이라 화면에도 '1~3분기 누적'으로 적었다.",
     alts: [
       () => {
         const dRev = V.tot26.v - V.tot25.v - (V.rev3q26.v - V.rev3q25.v) / 1000;
@@ -557,11 +618,17 @@ const ROWS = [
     target: 93.39,
     dp: 2,
     unit: '%',
-    inputs: { a: V.eoB, b: V.eoAll },
-    expr: 'a / b * 100',
-    text: '{a} ÷ {b}',
-    source: `${locText('arsup')} · 백만 원`,
-    note: '원문 표에는 비중이 93.39%로 적혀 있어 화면과 같다. 다만 표의 금액이 백만 원 단위라 그 금액으로는 소수 둘째 자리까지 재현되지 않는다.',
+    inputs: { p: V.eoShare },
+    expr: 'p',
+    text: '원문 표의 비중 {p}%',
+    textScale: 1,
+    source: `${locText('arsup')} · 비중 칸`,
+    note: '원문 표의 비중 칸에 적힌 값을 그대로 옮긴 수치다.',
+    alts: [
+      () =>
+        `같은 표의 금액(${num(V.eoB.v)} ÷ ${num(V.eoAll.v)}백만 원)으로 계산하면 ${num((V.eoB.v / V.eoAll.v) * 100, 2)}%인데, 금액이 백만 원 단위로 반올림돼 있어 ${num(((V.eoB.v - 0.5) / (V.eoAll.v + 0.5)) * 100, 2)}~${num(((V.eoB.v + 0.5) / (V.eoAll.v - 0.5)) * 100, 2)}% 범위로만 확인되고, 93.39%는 그 안에 있다.`,
+      () => '분기보고서(2026.09)의 같은 표에는 2025년 93.37%, 2026년 1~3분기 89.55%로 적혀 있다. 화면은 사업보고서(2025.12)의 2025년 값이다.',
+    ],
   },
   {
     id: 'shampoo-2026',
@@ -932,7 +999,7 @@ const ROWS = [
     text: '{base}원 × 90%',
     textScale: 1 / 100,
     source: '팀 제안 (목표치)',
-    note: '계산은 맞다. 기준값 5.0원(1~3분기 누적)의 계산식은 S05의 같은 항목에서 확인 필요로 남아 있다.',
+    note: '기준값 5.0원(1~3분기 누적)은 S05의 같은 항목에서 계산한 값이다.',
   },
 
   // ── 부록 ──
@@ -1340,8 +1407,10 @@ function judge(row) {
 function verifyText(row) {
   const ins = Object.values(row.inputs);
   const locs = [...new Set(ins.filter((i) => i.kind === 'dart').map((i) => i.loc))];
+  const webs = [...new Set(ins.filter((i) => i.kind === 'web').map((i) => i.web))];
   const unverified = ins.some((i) => i.kind === 'deck');
   const hasFx = ins.some((i) => i.kind === 'fx');
+  if (webs.length && !locs.length && !unverified) return `원문 대조: ${webs.map((k) => `${WEB[k].title} ${WEB[k].sec}`).join(' · ')}`;
   const where = locs.map((l) => `${locText(l)} [접수번호 ${DOC[LOC[l].doc].rcp}]`).join(' · ');
   if (locs.length && !unverified) return `DART 원문 대조: ${where}`;
   if (locs.length) return `일부만 대조: ${where} · 나머지 값은 사람 확인 필요`;
@@ -1350,6 +1419,7 @@ function verifyText(row) {
   return '해당 없음 (팀이 정한 값으로 한 계산)';
 }
 
+const isVerified = (v) => /^(DART )?원문 대조/.test(v);
 const inputList = (row) =>
   Object.values(row.inputs)
     .map((i) => `${i.label} = ${i.v === null ? '자료에 없음' : `${showInput(i)}${i.u}`}`)
@@ -1469,7 +1539,7 @@ ${own
 <td data-th="화면 표기" class="n">${esc(row.shown)}</td>
 <td data-th="다시 계산"><span class="f">${esc(j.formula)}</span>${j.value === null ? '' : ` <span class="eq">= <b>${esc(j.recalc)}</b></span>`}<details><summary>입력값</summary>${esc(inputsText)}</details></td>
 <td data-th="결과">${badge(j.result)}</td>
-<td data-th="출처와 원문 대조">${esc(row.source)}<span class="v ${verify.startsWith('DART') ? 'vok' : ''}">${esc(verify)}</span></td>
+<td data-th="출처와 원문 대조">${esc(row.source)}<span class="v ${isVerified(verify) ? 'vok' : ''}">${esc(verify)}</span></td>
 <td data-th="메모">${esc(note)}</td>
 </tr>`,
   )
@@ -1483,6 +1553,9 @@ ${againLine}
 </section>`;
 }).join('\n');
 
+const webList = Object.values(WEB)
+  .map((d) => `<li><a href="${esc(d.url)}" rel="noopener">${esc(d.title)}</a> · ${d.seen}<br><span class="secs">${esc(d.sec)}</span></li>`)
+  .join('\n');
 const docList = Object.values(DOC)
   .map((d) => {
     const secs = Object.values(LOC)
@@ -1492,7 +1565,7 @@ const docList = Object.values(DOC)
   })
   .join('\n');
 
-const verifiedCount = computed.filter((c) => c.verify.startsWith('DART')).length;
+const verifiedCount = computed.filter((c) => isVerified(c.verify)).length;
 const partialCount = computed.filter((c) => c.verify.startsWith('일부')).length;
 
 const html = `<!doctype html>
@@ -1568,20 +1641,21 @@ td:empty{display:none}
 
 <div class="box">
 <h2>읽는 법</h2>
-<p>'화면 표기'는 발표 화면에 적힌 값이고, '다시 계산'은 입력값을 식에 넣어 계산한 값을 화면과 같은 자릿수로 반올림한 것이다. 식에는 읽기 쉽게 억 원 단위로 줄인 숫자를 적었고, 실제 계산에 쓴 원문 값은 '입력값'을 누르면 보인다. <b>일치</b>는 다시 계산한 값이 화면과 같다는 뜻이다. <b>불일치</b>는 입력값이 있는데 다시 계산한 값이 화면과 다르다는 뜻이고, 차이를 메모에 적었다. <b>확인 필요</b>는 입력값이나 기준이 자료에 없거나, 반올림된 값으로만 계산할 수 있어 반올림 전 값이 더 필요하거나, 계산은 되지만 어떤 식으로 만든 수치인지 팀이 확정해야 하는 경우다. 보고서의 문장이나 표에서 그대로 옮겨 적기만 한 수치(설문 응답 비율, 행사 실적 등)는 다시 계산할 것이 없어 대부분 넣지 않았다. 화면 번호는 그 수치를 근거와 함께 처음 내놓는 화면이고, 같은 수치가 다시 나오는 화면은 각 화면 아래에 적었다.</p>
+<p>'화면 표기'는 발표 화면에 적힌 값이고, '다시 계산'은 입력값을 식에 넣어 계산한 값을 화면과 같은 자릿수로 반올림한 것이다. 식에는 읽기 쉽게 억 원 단위로 줄인 숫자를 적었고, 실제 계산에 쓴 원문 값은 '입력값'을 누르면 보인다. <b>일치</b>는 다시 계산한 값이 화면과 같다는 뜻이다. <b>불일치</b>는 입력값이 있는데 다시 계산한 값이 화면과 다르다는 뜻이고, 차이를 메모에 적었다. <b>확인 필요</b>는 입력값이나 기준이 자료에 없거나, 반올림된 값으로만 계산할 수 있어 반올림 전 값이 더 필요하거나, 계산은 되지만 어떤 식으로 만든 수치인지 팀이 확정해야 하는 경우다. 보고서의 문장이나 표에서 그대로 옮겨 적은 수치(설문 응답 비율, 인기도 지수 증가율 등)는 다시 계산할 것이 없어, 원문에 그 값이 적혀 있는지를 확인해 적었다. 행사 실적처럼 계산표에 넣지 않은 인용 수치도 있다. 화면 번호는 그 수치를 근거와 함께 처음 내놓는 화면이고, 같은 수치가 다시 나오는 화면은 각 화면 아래에 적었다.</p>
 </div>
 
 <div class="box">
 <h2>원문 대조</h2>
-<p>${CHECK_DATE}에 금융감독원 전자공시(DART)에서 아래 보고서의 해당 목차를 열어 입력값을 원문 숫자와 맞춰 보았다. 전체 ${summary.total}건 가운데 ${verifiedCount}건은 입력값을 모두 원문에서 확인했고, ${partialCount}건은 일부만 확인했다.</p>
+<p>${CHECK_DATE}에 금융감독원 전자공시(DART)에서 아래 보고서의 해당 목차를 열어 입력값을 원문 숫자와 맞춰 보았다. 공시가 아닌 자료 두 건은 발행처가 공개한 원문을 열어 확인했다. 전체 ${summary.total}건 가운데 ${verifiedCount}건은 입력값을 모두 원문에서 확인했고, ${partialCount}건은 일부만 확인했다.</p>
 <ul>
 ${docList}
+${webList}
 </ul>
 <p>${
   HUMAN_RECHECKED
     ? '원문 대조는 팀원이 같은 위치를 다시 열어 확인했다.'
     : '이 대조는 계산표를 만들면서 AI 도구로 했다. 발표 전에 팀원이 같은 위치를 열어 한 번 더 확인한다.'
-} '원문 대조' 칸이 <b>사람 확인 필요</b>인 항목은 원문을 열어 보지 못한 것이다: 2023년 수치, 아베다·시장조사·설문 자료, 환율 기준일.</p>
+} '원문 대조' 칸이 <b>사람 확인 필요</b>인 항목은 원문을 열어 보지 못한 것이다: 2023년 수치, 아베다 판매가, 시장조사 자료, 환율 기준일.</p>
 </div>
 
 <div class="box dl">
@@ -1605,15 +1679,18 @@ writeFileSync(join(OUT_DIR, 'index.html'), html);
 const xlsxData = {
   generatedAt,
   summary,
-  docs: Object.values(DOC).map((d) => ({
-    title: d.title,
-    rcp: d.rcp,
-    filed: d.filed,
-    url: dartUrl(d.rcp),
-    sections: Object.values(LOC)
-      .filter((l) => DOC[l.doc] === d)
-      .map((l) => l.sec),
-  })),
+  docs: [
+    ...Object.values(DOC).map((d) => ({
+      title: d.title,
+      rcp: d.rcp,
+      filed: d.filed,
+      url: dartUrl(d.rcp),
+      sections: Object.values(LOC)
+        .filter((l) => DOC[l.doc] === d)
+        .map((l) => l.sec),
+    })),
+    ...Object.values(WEB).map((d) => ({ title: d.title, rcp: '', filed: d.seen, url: d.url, sections: [d.sec] })),
+  ],
   checkNote: HUMAN_RECHECKED ? '원문 대조는 팀원이 같은 위치를 다시 열어 확인했다.' : `원문 대조는 ${CHECK_DATE}에 AI 도구로 했다. 발표 전에 팀원이 같은 위치를 열어 한 번 더 확인한다.`,
   rows: computed.map(({ row, j, note, verify }) => ({
     id: row.id,

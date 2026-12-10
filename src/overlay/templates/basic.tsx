@@ -271,7 +271,7 @@ const DATA_SOURCES: { what: string; src: string }[] = [
   { what: '원료 산지·추출 방식', src: '아로마티카 공식 원료 안내 aromatica.co/ingredients/rosemary' },
   { what: '달바글로벌 매출·수출 비중·판관비', src: '달바글로벌 사업보고서(2025.12) · 분기보고서(2026.09), DART' },
   { what: '미국 헤어케어 사용 행태 (86% · 18% · 16%, 18–34세)', src: 'YouGov, US hair care trends 2025 (2025.08, 미국 성인 1,236명)' },
-  { what: '최근 겪은 두피 고민 (여성 응답자)', src: 'The Benchmarking Company 소비자 조사 (2025.08, 미국 뷰티 구매자 약 3,700명)' },
+  { what: '최근 6개월간 겪은 두피 고민 (여성 응답자)', src: 'The Benchmarking Company 소비자 조사 (2025.08, 미국 뷰티 구매자 약 3,700명)' },
   { what: "'rosemary shampoo' 인기도 지수", src: 'Spate, 2025 Hair Report: Care & Styling Products (2024.07–2025.06, Google 검색 + TikTok 조회)' },
   { what: '아베다 반복 구매율 45%', src: 'Aveda Means Business, Invati\'s Impact: 10 Years of Growth (2022.08)' },
   { what: '대미 화장품 수출 증가율', src: '식품의약품안전처 화장품 수출 통계 (2026년 상반기는 잠정치)' },

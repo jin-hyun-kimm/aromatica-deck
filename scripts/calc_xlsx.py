@@ -194,11 +194,11 @@ def build(data, out_path):
         s[f'A{i}'] = line
 
     r0 = 11 + len(guide) + 1
-    s[f'A{r0}'] = '원문 대조에 연 보고서 (DART)'
+    s[f'A{r0}'] = '원문 대조에 연 자료 (DART 공시 · 발행처 원문)'
     s[f'A{r0}'].font = Font(bold=True)
     s[f'A{r0 + 1}'] = data['checkNote']
     for i, d in enumerate(data['docs'], start=r0 + 2):
-        s[f'A{i}'] = f"{d['title']} · 접수번호 {d['rcp']} · {d['filed']} 제출"
+        s[f'A{i}'] = f"{d['title']} · 접수번호 {d['rcp']} · {d['filed']} 제출" if d['rcp'] else f"{d['title']} · {d['filed']}"
         s[f'B{i}'] = d['url']
         s[f'C{i}'] = ' / '.join(d['sections'])
     s.column_dimensions['A'].width = 60
