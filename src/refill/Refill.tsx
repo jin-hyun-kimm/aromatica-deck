@@ -68,17 +68,17 @@ const monthsLabel = (m: number) => (m === 1 ? '한 달' : `${m}개월`);
 // 발표 화면이 보내는 신호(play / reset)에 맞춰 버튼을 스스로 눌러 여섯 단계를 처음부터 끝까지 보여 준다.
 // 휴대폰으로 QR을 찍어 들어온 사람에게는 해당 없다 (주소에 demo 가 없고, 다른 화면 안에 들어 있지도 않다).
 const DEMO = window.parent !== window && new URLSearchParams(location.search).has('demo');
-/** wait(ms)만큼 기다렸다가 화면 안의 sel 을 누른다 — 합계 약 40초 */
+/** wait(ms)만큼 기다렸다가 화면 안의 sel 을 누른다 — 합계 약 31초 (2026-12-10 팀 요청으로 약 44초에서 단축) */
 const DEMO_SCRIPT: { wait: number; sel: string }[] = [
-  { wait: 6000, sel: '.rf-btn' }, // 입장 → 두피 체크
-  { wait: 3200, sel: '.rf-options button:nth-child(1)' }, // 가려움
-  { wait: 3000, sel: '.rf-options button:nth-child(1)' }, // 오후면 기름져요
-  { wait: 3000, sel: '.rf-options button:nth-child(2)' }, // 샴푸와 트리트먼트
-  { wait: 8000, sel: '.rf-btn' }, // 추천 → 배송 주기
-  { wait: 3000, sel: 'fieldset:nth-of-type(1) button:nth-child(3)' }, // 머리 길이: 길어요
-  { wait: 2600, sel: 'fieldset:nth-of-type(3) button:nth-child(2)' }, // 같이 쓰는 사람: 둘이서
-  { wait: 4000, sel: '.rf-btn' }, // 배송 주기 → 혜택
-  { wait: 8000, sel: '.rf-btn' }, // 구독 시작하기 → 리필 여권
+  { wait: 4000, sel: '.rf-btn' }, // 입장 → 두피 체크
+  { wait: 2200, sel: '.rf-options button:nth-child(1)' }, // 가려움
+  { wait: 2000, sel: '.rf-options button:nth-child(1)' }, // 오후면 기름져요
+  { wait: 2000, sel: '.rf-options button:nth-child(2)' }, // 샴푸와 트리트먼트
+  { wait: 5500, sel: '.rf-btn' }, // 추천 → 배송 주기
+  { wait: 2000, sel: 'fieldset:nth-of-type(1) button:nth-child(3)' }, // 머리 길이: 길어요
+  { wait: 1800, sel: 'fieldset:nth-of-type(3) button:nth-child(2)' }, // 같이 쓰는 사람: 둘이서
+  { wait: 2800, sel: '.rf-btn' }, // 배송 주기 → 혜택
+  { wait: 5500, sel: '.rf-btn' }, // 구독 시작하기 → 리필 여권
 ];
 
 const dateFmt = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });

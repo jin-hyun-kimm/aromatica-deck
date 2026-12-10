@@ -67,6 +67,12 @@ const WEB = {
     url: 'https://benchmarkingcompany.com/news/gci-what-consumers-want-from-scalp-care-new-data/',
     seen: '2026.12.10 확인',
   },
+  gvr: {
+    title: 'Grand View Research, U.S. Hair And Scalp Care Market Outlook (2026–2033)',
+    sec: "요약표 'Revenue, 2025 (US$M) $13,170.4' · 'CAGR, 2026 - 2033 6.0%'",
+    url: 'https://www.grandviewresearch.com/horizon/outlook/hair-and-scalp-care-market/united-states',
+    seen: '2026.12.10 확인',
+  },
 };
 const dartUrl = (rcp) => `https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${rcp}`;
 
@@ -171,8 +177,8 @@ const V = {
   prod26: q(8905, '생산실적 2026년 1~3분기', '천 개', 'q3cap', { r: 1 }),
 
   // 반기보고서(2026.06) 연결 주석 33.3 지역별 정보 — 천 원, 상반기 누적 (원문 표의 이름은 '미국')
-  usH126: q(3587178, '미주 매출 2026년 상반기', '천 원', 'h1seg'),
-  usH125: q(2040206, '미주 매출 2025년 상반기', '천 원', 'h1seg'),
+  usH126: q(3587178, '미국 매출 2026년 상반기', '천 원', 'h1seg'),
+  usH125: q(2040206, '미국 매출 2025년 상반기', '천 원', 'h1seg'),
 
   // 사업보고서(2025.12) II.3 — 천 개, 백만 원
   cap: q(23328, '연간 생산능력 (2023~2025년 동일)', '천 개', 'arprod', { r: 1 }),
@@ -214,7 +220,7 @@ const V = {
   dalba23: deck(2008, '달바글로벌 연결 매출 2023년', '억 원', { r: 1 }),
   aveda250: deck(21, '아베다 샴푸 250ml 미국 판매가', '달러'),
   aveda1L: deck(67, '아베다 샴푸 1L 미국 판매가', '달러'),
-  marketUsd: deck(131.7, '미국 헤어·두피케어 시장 규모 (2025년 추정)', '억 달러', { r: 0.1, d: 1 }),
+  marketUsd: w(131.704, '미국 헤어·두피케어 시장 규모 2025년 (13,170.4백만 달러)', '억 달러', 'gvr', { r: 0.001, d: 1 }),
 
   // 팀 가정과 환율
   popLow: team(50000, '팝업 1회 운영비 가정 (낮은 쪽)', '달러'),
@@ -533,7 +539,8 @@ const ROWS = [
     id: 'americas-growth-2026h1',
     screen: 'S04',
     also: ['부록'],
-    label: '미주 매출 성장률 (2026년 상반기)',
+    label: '미국 매출 성장률 (2026년 상반기)',
+    note: "반기보고서의 지역별 정보 표에는 지역 이름이 '미주'가 아니라 '미국'으로 적혀 있어 화면에도 '미국'으로 적었다. 연간(2025년) 비교는 사업·분기보고서 표의 '미주' 값이다.",
     shown: '+75.8%',
     target: 75.8,
     dp: 1,
@@ -1312,8 +1319,8 @@ const ROWS = [
     expr: 'usd * fx / 10000',
     text: '{usd}억 달러 × {fx}원',
     textScale: 1 / 10000,
-    source: '시장조사 자료 인용 (원 보고서 이름 확인 필요) · 환율 1달러 = 1,315.2원 (2026.12.08)',
-    note: '환산 계산만 확인했다. 131.7억 달러의 원 보고서는 아직 찾지 못해 본문에서 뺀 수치다.',
+    source: `${WEB.gvr.title} ${WEB.gvr.sec} · 환율 1달러 = 1,315.2원 (2026.12.08)`,
+    note: '시장 규모는 발행처 페이지의 요약표 값(2025년 13,170.4백만 달러)이다. 원화 환산은 발표의 환율 가정을 적용했다.',
   },
 ];
 
