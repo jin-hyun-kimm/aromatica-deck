@@ -4531,6 +4531,68 @@ html[data-hide-ph] .src-strip-check {
   color: var(--sage-dim);
 }
 
+/* 목차 모드 (S02): 다섯 줄, 숫자 없이 한 줄 소개 */
+.vd-toc {
+  gap: 12px;
+}
+.vd-toc .vd-row {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 64px 150px 1fr;
+  align-items: center;
+  gap: 22px;
+  min-height: 108px;
+  padding: 14px 34px 14px 28px;
+  border-radius: 20px;
+  border: 1px solid var(--glass-bd);
+  background: rgba(8, 14, 10, 0.58);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  opacity: 0;
+  transform: translateY(22px);
+  filter: blur(8px);
+  transition:
+    opacity 0.7s var(--ease-out),
+    transform 0.7s var(--ease-out),
+    filter 0.7s var(--ease-out),
+    border-color 0.25s;
+}
+.vd-toc .vd-row.on {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+.vd-toc .vd-row:hover,
+.vd-toc .vd-row:focus-visible {
+  border-color: rgba(212, 208, 106, 0.55);
+}
+.vd-no {
+  font-size: 40px;
+  line-height: 1;
+  color: var(--accent);
+}
+.vd-toc .vd-tag,
+.vd-toc .vd-row:first-child .vd-tag {
+  padding: 0;
+  border: 0;
+  text-align: left;
+  font-size: 28px;
+  letter-spacing: 0.02em;
+  color: var(--cream);
+}
+.vd-toc .vd-row p {
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: rgba(244, 241, 230, 0.86);
+}
+.vd-footer {
+  font-size: 22px;
+  color: var(--sage);
+}
+
 /* ── Verify — 핵심 수치 검증 (S12) ── */
 .vf-table {
   padding: 8px 38px 14px;

@@ -47,6 +47,8 @@ type Cell = {
   lineup?: boolean;
   /** kpi 칸: 등장할 때 숫자가 화면 가운데에서 크게 세어진 뒤 카드 자리로 줄어든다 (슬라이드당 1개만) */
   hero?: boolean;
+  /** 숫자를 세지 않고 막대·고리도 채워지는 움직임 없이 바로 보여 준다 */
+  still?: boolean;
   no?: string;
   /** 근거 화면으로 가는 칩 */
   ref?: string;
@@ -72,7 +74,9 @@ type Cell = {
 
 // ═════════════════ KPIGrid ═════════════════
 export function KPIGrid({ props }: TplProps) {
-  const cells = (props.cells ?? []) as Cell[];
+  // still: 화면 전체에서 숫자 카운트업·채움·등장 움직임을 뺀다
+  const still = props.still === true;
+  const cells = ((props.cells ?? []) as Cell[]).map((c) => (still ? { ...c, still: true } : c));
   const stepper = props.stepper as { steps: string[]; on: number[] } | undefined;
   return (
     <>
@@ -91,7 +95,7 @@ export function KPIGrid({ props }: TplProps) {
       >
         {cells.some((c) => c.hero) && <div className="kpi-veil" />}
         {cells.map((c, k) => (
-          <B key={k} n={c.n} i={k} className="bento-cell" style={{ gridColumn: c.col, gridRow: c.row }}>
+          <B key={k} n={c.n} i={k} plain={still} className="bento-cell" style={{ gridColumn: c.col, gridRow: c.row }}>
             <CellView c={c} />
           </B>
         ))}
@@ -314,9 +318,9 @@ function CellView({ c }: { c: Cell }) {
     case 'ring':
       return (
         <div className={`glass ring-card ${w < 520 ? 'col' : ''}`}>
-          <Ring value={c.value ?? 0} on={late} size={w < 520 ? Math.min(h - 180, 180) : Math.min(h - 64, 220)} stroke={18} color={c.tone === 'alert' ? 'var(--alert)' : 'var(--accent)'}>
+          <Ring value={c.value ?? 0} on={c.still ? shown : late} still={c.still} size={w < 520 ? Math.min(h - 180, 180) : Math.min(h - 64, 220)} stroke={18} color={c.tone === 'alert' ? 'var(--alert)' : 'var(--accent)'}>
             <span className="ring-val">
-              <CountUp value={c.value ?? 0} decimals={c.decimals ?? 0} active={shown} suffix="%" />
+              <CountUp value={c.value ?? 0} decimals={c.decimals ?? 0} active={shown} still={c.still} suffix="%" />
             </span>
           </Ring>
           <div className="ring-text">
@@ -352,18 +356,18 @@ function CellView({ c }: { c: Cell }) {
                 <span>{c.unit}</span>
               </div>
               <div className="ft-track">
-                <i style={{ width: late ? `${(f / mx) * 100}%` : 0 }} />
+                <i style={{ width: (c.still ? shown : late) ? `${(f / mx) * 100}%` : 0, ...(c.still ? { transition: 'none' } : {}) }} />
               </div>
             </div>
             <div className="ft-arrow">→</div>
             <div className="ft-side to">
               <span className="ft-cap">{c.to?.label}</span>
               <div className="ft-val num">
-                <CountUp value={t} decimals={d} active={shown} duration={1.6} />
+                <CountUp value={t} decimals={d} active={shown} still={c.still} duration={1.6} />
                 <span>{c.unit}</span>
               </div>
               <div className="ft-track">
-                <i style={{ width: late ? `${(t / mx) * 100}%` : 0, transitionDelay: '0.35s' }} />
+                <i style={{ width: (c.still ? shown : late) ? `${(t / mx) * 100}%` : 0, ...(c.still ? { transition: 'none' } : { transitionDelay: '0.35s' }) }} />
               </div>
             </div>
           </div>
@@ -452,7 +456,7 @@ function KpiValue({ c, shown }: { c: Cell; shown: boolean }) {
   }, [shown, c.hero]);
   return (
     <div ref={ref} className={`kpi-value ${c.hero ? 'kpi-hero' : ''}`}>
-      <CountUp value={c.value ?? 0} decimals={c.decimals ?? 0} prefix={c.prefix} active={shown} duration={c.hero ? 1.5 : 1.2} />
+      <CountUp value={c.value ?? 0} decimals={c.decimals ?? 0} prefix={c.prefix} active={shown} still={c.still} duration={c.hero ? 1.5 : 1.2} />
       {c.unit && <span className="kpi-unit">{c.unit}</span>}
     </div>
   );

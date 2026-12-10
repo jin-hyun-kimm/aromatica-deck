@@ -5,6 +5,7 @@
   --straw: #e4dc9c; /* 로즈마리 원액 */
   --paper: #fbfaf3; /* 병 라벨 */
   --ink: #0d2a1b;
+  --seal: #c23a22; /* 추천 도장 인주 */
   --rule: rgba(251, 250, 243, 0.32);
   --sans: 'Pretendard Variable', Pretendard, system-ui, -apple-system, sans-serif;
   --latin: 'Jost', var(--sans);
@@ -358,6 +359,63 @@ button {
   font-weight: 600;
 }
 
+/* 추천 도장: 함께 쓸 제품 위에 도장이 '쾅' 찍힌다 */
+.rf-pick {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  border: 2.5px solid var(--seal);
+  outline: 1px solid var(--seal);
+  outline-offset: -6px;
+  color: var(--seal);
+  background: rgba(251, 250, 243, 0.55);
+  transform: rotate(-12deg);
+  animation: rf-pick 0.42s 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  pointer-events: none;
+}
+.rf-pick b {
+  font-size: 17px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.rf-pick small {
+  font-family: var(--latin);
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+}
+@keyframes rf-pick {
+  0% {
+    opacity: 0;
+    transform: rotate(-12deg) scale(2.6);
+  }
+  60% {
+    opacity: 1;
+    transform: rotate(-12deg) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-12deg) scale(1);
+  }
+}
+/* 도장이 찍히는 순간 카드가 살짝 눌린다 */
+.rf-product.is-pick {
+  animation: rf-thump 0.3s 0.6s ease-out both;
+}
+@keyframes rf-thump {
+  40% {
+    transform: scale(0.97);
+  }
+}
+
 /* ── 배송 주기 ── */
 .rf-field {
   margin: 18px 0 0;
@@ -669,7 +727,9 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .rf-wave,
   .rf-screen,
-  .is-on .rf-stamp {
+  .is-on .rf-stamp,
+  .rf-pick,
+  .rf-product.is-pick {
     animation: none;
   }
   .rf-level,

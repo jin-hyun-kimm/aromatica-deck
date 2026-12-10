@@ -12,17 +12,43 @@ import { goToChapter } from '../../engine/transitions';
 import type { TplProps } from '../SlideView';
 
 // ═════════════════ Verdict — 결론 한 장 (S02) ═════════════════
-// 문제 · 원인 · 제안 · 목표 네 줄이 클릭마다 한 줄씩. 방금 나온 줄만 또렷하고, 마지막 클릭에서 네 줄이 모두 밝아진다.
+// 기본: 줄이 클릭마다 한 줄씩. toc 모드(S02 목차): 챕터 다섯 줄이 한꺼번에 차례로 나타나고, 누르면 그 챕터로 간다.
 export function Verdict({ props }: TplProps) {
-  const p = props as { rows: { tag: string; text: string }[]; stages: { no: string; label: string; chapter: number }[] };
+  const p = props as {
+    rows: { tag: string; text: string; chapter?: number }[];
+    stages?: { no: string; label: string; chapter: number }[];
+    /** 목차 모드: 줄마다 챕터 번호를 달고 한꺼번에 차례로 나타나며, 누르면 그 챕터로 간다 */
+    toc?: boolean;
+    footer?: string;
+  };
   const { build, slide } = useBuild();
   const armed = useLate(0);
   const last = slide.builds;
   return (
     <>
       <Header />
-      <div className="vd-rows" style={{ left: 120, top: 262, width: 1250 }}>
+      <div className={`vd-rows ${p.toc ? 'vd-toc' : ''}`} style={{ left: 120, top: 262, width: 1250 }}>
         {p.rows.map((r, k) => {
+          if (p.toc)
+            return (
+              <button
+                key={r.tag}
+                type="button"
+                data-interactive
+                className={`vd-row ${armed ? 'on' : ''}`}
+                style={{ transitionDelay: armed ? `${k * 0.09}s` : '0s' }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (r.chapter != null) goToChapter(r.chapter);
+                }}
+              >
+                <span className="vd-no en-serif">{String(r.chapter ?? k + 1).padStart(2, '0')}</span>
+                <span className="vd-tag">{r.tag}</span>
+                <p>
+                  <Rich>{r.text}</Rich>
+                </p>
+              </button>
+            );
           const state = build >= last ? '' : build === k ? 'focus' : build > k ? 'receded' : '';
           return (
             <div key={r.tag} className={`vd-row ${armed && build >= k ? 'on' : ''} ${state}`}>
@@ -34,25 +60,32 @@ export function Verdict({ props }: TplProps) {
           );
         })}
       </div>
-      <B n={0} i={7} from="up" spotlight={false} className="vd-stages" style={{ left: 120, top: 896, width: 1250 }}>
-        <span className="vd-stages-cap">발표 순서</span>
-        {p.stages.map((s, k) => (
-          <Fragment key={s.no}>
-            {k > 0 && <i className="vd-stage-arrow">→</i>}
-            <button
-              className="vd-stage"
-              data-interactive
-              onClick={(e) => {
-                e.stopPropagation();
-                goToChapter(s.chapter);
-              }}
-            >
-              <b className="en-serif">{s.no}</b>
-              {s.label}
-            </button>
-          </Fragment>
-        ))}
-      </B>
+      {p.footer && (
+        <B n={0} i={7} from="up" spotlight={false} className="vd-footer" style={{ left: 120, top: 900, width: 1250 }}>
+          <Rich>{p.footer}</Rich>
+        </B>
+      )}
+      {p.stages && (
+        <B n={0} i={7} from="up" spotlight={false} className="vd-stages" style={{ left: 120, top: 896, width: 1250 }}>
+          <span className="vd-stages-cap">발표 순서</span>
+          {p.stages.map((s, k) => (
+            <Fragment key={s.no}>
+              {k > 0 && <i className="vd-stage-arrow">→</i>}
+              <button
+                className="vd-stage"
+                data-interactive
+                onClick={(e) => {
+                  e.stopPropagation();
+                  goToChapter(s.chapter);
+                }}
+              >
+                <b className="en-serif">{s.no}</b>
+                {s.label}
+              </button>
+            </Fragment>
+          ))}
+        </B>
+      )}
     </>
   );
 }

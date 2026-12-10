@@ -574,7 +574,7 @@ export function O2O({ props }: TplProps) {
 export function Roadmap({ props }: TplProps) {
   const p = props as {
     items: { when: string; phase: string; lines: string[]; n: number }[];
-    assumptions: { n: number; items: { title: string; value: string; hint: string }[] };
+    assumptions: { n: number; eyebrow?: [string, string]; items: { title: string; value: string; hint: string }[] };
   };
   const { build } = useBuild();
   const x0 = 310;
@@ -603,7 +603,7 @@ export function Roadmap({ props }: TplProps) {
       ))}
       <B n={p.assumptions.n} from="up" className="rm-assume" style={{ left: 120, top: 668, width: 1680 }}>
         <div className="eyebrow">
-          <b>Assumptions</b>&nbsp;&nbsp;핵심 가정과 팝업에서 할 실험
+          <b>{p.assumptions.eyebrow?.[0] ?? 'Assumptions'}</b>&nbsp;&nbsp;{p.assumptions.eyebrow?.[1] ?? '핵심 가정과 팝업에서 할 실험'}
         </div>
         <div className="rm-cards">
           {p.assumptions.items.map((a) => (

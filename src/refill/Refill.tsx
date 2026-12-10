@@ -309,8 +309,14 @@ export function Refill() {
             </p>
             <ul className="rf-products">
               {routine.keys.map((k) => (
-                <li key={k} className="rf-product">
+                <li key={k} className={`rf-product ${k !== 'shampoo' ? 'is-pick' : ''}`}>
                   {k === 'shampoo' && <span className="rf-tag">오늘 채운 병</span>}
+                  {k !== 'shampoo' && (
+                    <span className="rf-pick" aria-label="추천">
+                      <b>추천</b>
+                      <small>PICK</small>
+                    </span>
+                  )}
                   <img src={asset(PRODUCTS[k].img)} alt="" />
                   <strong>{PRODUCTS[k].name}</strong>
                   <span>{PRODUCTS[k].what}</span>

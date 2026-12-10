@@ -29,6 +29,7 @@ export function B({
   i = 0,
   from = 'up',
   spotlight = true,
+  plain = false,
   className,
   style,
   children,
@@ -36,6 +37,8 @@ export function B({
   n?: number;
   i?: number;
   from?: keyof typeof OFFSETS;
+  /** true면 흐림·이동 없이 바로 나타난다 */
+  plain?: boolean;
   /** false면 스포트라이트(앞 단계 물러남) 대상에서 뺀다 */
   spotlight?: boolean;
   className?: string;
@@ -54,6 +57,13 @@ export function B({
 
   useLayoutEffect(() => {
     const el = ref.current!;
+    if (plain) {
+      gsap.set(el, { autoAlpha: 0 });
+      if (visible) gsap.to(el, { autoAlpha: rest, duration: 0.2, ease: 'none', delay });
+      return () => {
+        gsap.killTweensOf(el);
+      };
+    }
     gsap.set(el, { autoAlpha: 0, filter: 'blur(8px)', ...OFFSETS[from] });
     if (visible) {
       gsap.to(el, {
@@ -79,6 +89,10 @@ export function B({
     }
     const el = ref.current!;
     gsap.killTweensOf(el);
+    if (plain) {
+      gsap.to(el, { autoAlpha: visible ? rest : 0, duration: 0.2, ease: 'none' });
+      return;
+    }
     if (visible)
       gsap.to(el, { autoAlpha: rest, x: 0, y: 0, scale: receded ? 0.985 : 1, filter: 'blur(0px)', duration: 0.7, ease: 'expo.out', delay: receded ? 0 : i * 0.07 });
     else gsap.to(el, { autoAlpha: 0, filter: 'blur(6px)', ...OFFSETS[from], duration: 0.3, ease: 'power2.in' });
@@ -196,6 +210,7 @@ export function CountUp({
   suffix = '',
   active = true,
   duration = 1.2,
+  still = false,
   className,
 }: {
   value: number;
@@ -204,6 +219,8 @@ export function CountUp({
   suffix?: string;
   active?: boolean;
   duration?: number;
+  /** true면 세지 않고 처음부터 최종 값을 보여 준다 */
+  still?: boolean;
   className?: string;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -214,6 +231,10 @@ export function CountUp({
     const el = ref.current!;
     if (!active) {
       el.textContent = fmt(0);
+      return;
+    }
+    if (still) {
+      el.textContent = fmt(value);
       return;
     }
     const o = { v: 0 };
@@ -229,7 +250,7 @@ export function CountUp({
     return () => {
       t.kill();
     };
-  }, [active, value]);
+  }, [active, value, still]);
   return (
     <span ref={ref} className={`num ${className ?? ''}`}>
       {fmt(0)}
@@ -346,7 +367,14 @@ export function Rich({ children }: { children: string }) {
               {t.slice(2, -2)}
             </b>
           ) : (
-            <Fragment key={i}>{t}</Fragment>
+            <Fragment key={i}>
+              {t.split('\n').map((line, j) => (
+                <Fragment key={j}>
+                  {j > 0 && <br />}
+                  {line}
+                </Fragment>
+              ))}
+            </Fragment>
           ),
         )}
     </>
@@ -406,10 +434,12 @@ export function Ring({
   size = 220,
   stroke = 18,
   color = 'var(--accent)',
+  still = false,
   children,
 }: {
   value: number;
   on: boolean;
+  still?: boolean;
   size?: number;
   stroke?: number;
   color?: string;
@@ -431,7 +461,7 @@ export function Ring({
           strokeLinecap="round"
           strokeDasharray={c}
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
-          style={{ strokeDashoffset: on ? c * (1 - value / 100) : c, transition: 'stroke-dashoffset 1.5s cubic-bezier(0.16, 1, 0.3, 1)' }}
+          style={{ strokeDashoffset: on ? c * (1 - value / 100) : c, transition: still ? 'none' : 'stroke-dashoffset 1.5s cubic-bezier(0.16, 1, 0.3, 1)' }}
         />
       </svg>
       <div className="ring-in">{children}</div>
