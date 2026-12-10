@@ -3,7 +3,7 @@
 // 역재생(이전), 스킵(progress(1)) 모두 같은 규칙으로 맞게 동작한다.
 import gsap from 'gsap';
 import { slides, slideIndexById, firstIndexOfChapter } from '../deck/slides';
-import { fx, useDeck, type Pos } from './store';
+import { fx, FX_KEY, useDeck, type Pos } from './store';
 
 export const overlayRef: { current: HTMLDivElement | null } = { current: null };
 
@@ -25,21 +25,24 @@ function setBuild(build: number) {
   s.set({ target: p, view: p });
 }
 
-// 챕터 전환의 와이프 출발점 (화면 좌표 0..1)
+// v5: 전환의 종류는 "장"이 아니라 "3D 장면"이 바뀌는지로 정한다 (장 표지가 없어져 한 장 안에서도 장면이 바뀐다).
+// 키는 항상 앞 화면 장면>뒤 화면 장면 — 뒤로 갈 때도 같은 타임라인을 거꾸로 돌리므로 같은 키다.
+const sceneKey = (A: Pos, B: Pos) => `${slides[A.index].scene}>${slides[B.index].scene}`;
+
+// 장면 전환의 와이프 출발점 (화면 좌표 0..1). 없는 키는 화면 가운데
 const ORIGIN: Record<string, [number, number]> = {
-  '0>1': [0.56, 0.36], // 펌프 노즐 쪽에서 방울이 맺혀 퍼짐
-  '1>2': [0.5, 0.5],
-  '2>3': [0.5, 0.92], // 거품이 아래에서 차오름
-  '3>4': [0.79, 0.36], // 병목에서 터짐 (실제로는 BottleneckScene이 매 프레임 목 위치를 투영해 덮어씀)
-  '4>5': [0.5, 0.5],
+  [FX_KEY.foam]: [0.5, 0.92], // 거품이 아래에서 차오름
+  [FX_KEY.burst]: [0.79, 0.36], // 병목에서 터짐 (실제로는 BottleneckScene이 매 프레임 목 위치를 투영해 덮어씀)
+  'outro>demo': [0.5, 0.56], // 시연: 병이 설 자리에서 퍼짐
 };
+// 잎 톤 와이프를 쓰는 전환 (나머지는 원액 톤)
+const LEAF_TINT = new Set<string>(['bottleneck>capability', 'outro>demo']);
 
 function buildTimeline(kind: Kind, A: Pos, B: Pos): { tl: gsap.core.Timeline; swapT: number } {
   const el = overlayRef.current;
   const tl = gsap.timeline({ paused: true });
   let swapT = 0;
-  const chA = slides[A.index].chapter;
-  const chB = slides[B.index].chapter;
+  const key = sceneKey(A, B);
 
   if (kind === 'cut') {
     swapT = 0.3;
@@ -49,9 +52,9 @@ function buildTimeline(kind: Kind, A: Pos, B: Pos): { tl: gsap.core.Timeline; sw
       tl.set(el, { y: 20, scale: 1.012 }, swapT);
       tl.to(el, { autoAlpha: 1, y: 0, scale: 1, duration: 0.6, ease: 'power3.out' }, swapT + 0.02);
     } else tl.set({}, {}, 0.6);
-  } else if (kind === 'chapter' && `${Math.min(chA, chB)}>${Math.max(chA, chB)}` === '0>1') {
-    // §6.2 인트로→1: 노즐로 다가감 → 펌프 눌림 → 방울이 맺혀 카메라로 떨어짐 → 방울이 화면을 덮음 → 방울 속 지도
-    fx.key = '0>1';
+  } else if (kind === 'chapter' && key === FX_KEY.squeeze) {
+    // §6.2 표지→문제: 노즐로 다가감 → 펌프 눌림 → 방울이 맺혀 카메라로 떨어짐 → 방울이 화면을 덮음 → 방울 속 지도
+    fx.key = key;
     Object.assign(fx.wipe, { ox: 0.5, oy: 0.52, tint: 0 });
     swapT = 1.75;
     if (el) tl.to(el, { autoAlpha: 0, duration: 0.35, ease: 'power2.in' }, 0);
@@ -63,17 +66,16 @@ function buildTimeline(kind: Kind, A: Pos, B: Pos): { tl: gsap.core.Timeline; sw
     if (el) tl.to(el, { autoAlpha: 1, duration: 0.45, ease: 'power2.out' }, swapT + 0.5);
     tl.set(fx.wipe, { cover: 0, reveal: 0 }, swapT + 1.0);
   } else if (kind === 'chapter') {
-    const key = `${Math.min(chA, chB)}>${Math.max(chA, chB)}`;
     fx.key = key;
     const [ox, oy] = ORIGIN[key] ?? [0.5, 0.5];
-    Object.assign(fx.wipe, { ox, oy, tint: key === '1>2' ? 1 : 0 });
+    Object.assign(fx.wipe, { ox, oy, tint: LEAF_TINT.has(key) ? 1 : 0 });
     swapT = 1.3;
     if (el) tl.to(el, { autoAlpha: 0, duration: 0.35, ease: 'power2.in' }, 0);
     tl.fromTo(fx, { exit: 0 }, { exit: 1, duration: 1.15, ease: 'power2.in' }, 0);
     tl.fromTo(fx.wipe, { cover: 0 }, { cover: 1, duration: 0.85, ease: 'power3.in' }, 0.45);
     tl.set(fx, { exit: 0 }, swapT);
-    // 4→아웃트로는 다시 차오르는 병을 보여줄 시간이 필요해서 길게 (카메라가 병에 머물렀다가 전략 화면으로)
-    const refill = key === '4>5';
+    // 벤치마킹→선택한 전략은 다시 차오르는 병을 보여줄 시간이 필요해서 길게 (카메라가 병에 머물렀다가 전략 화면으로)
+    const refill = key === FX_KEY.refill;
     tl.fromTo(fx, { enter: 1 }, { enter: 0, duration: refill ? 2.8 : 1.4, ease: refill ? 'power1.inOut' : 'power3.out', immediateRender: false }, swapT);
     tl.fromTo(fx.wipe, { reveal: 0 }, { reveal: 1, duration: 0.95, ease: 'power2.out', immediateRender: false }, swapT + 0.05);
     if (el) tl.to(el, { autoAlpha: 1, duration: 0.45, ease: 'power2.out' }, swapT + (refill ? 2.2 : 0.5));
@@ -107,15 +109,15 @@ function go(to: Pos, fast = false) {
     return;
   }
   const adjacent = Math.abs(to.index - from.index) === 1;
-  const sameChapter = slides[to.index].chapter === slides[from.index].chapter;
-  const kind: Kind = fast && !sameChapter ? 'jump' : sameChapter && adjacent ? 'cut' : adjacent ? 'chapter' : sameChapter ? 'cut' : 'jump';
+  const sameScene = slides[to.index].scene === slides[from.index].scene;
+  const kind: Kind = fast && !sameScene ? 'jump' : sameScene ? 'cut' : adjacent ? 'chapter' : 'jump';
   const backward = adjacent && to.index < from.index && kind !== 'jump';
 
   // 역방향은 "B→A로 가는 타임라인"이 아니라 "A→B 타임라인을 1.5배속으로 거꾸로" 재생한다 (§4.2-3)
   const A = backward ? to : from;
   const B = backward ? from : to;
   fx.enterDelay = enterDelayFor(kind, backward);
-  if (kind === 'chapter' && !backward && slides[from.index].chapter === 4 && slides[to.index].chapter === 5) fx.enterDelay = 2.3;
+  if (kind === 'chapter' && !backward && sceneKey(A, B) === FX_KEY.refill) fx.enterDelay = 2.3;
   const { tl } = buildTimeline(kind, A, B);
 
   const finish = () => {

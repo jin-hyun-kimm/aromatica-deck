@@ -318,7 +318,7 @@ export function Header({ right, title }: { right?: ReactNode; title?: string }) 
               </>
             ) : (
               <>
-                <b>{ch.no}</b>&nbsp;&nbsp;{ch.en} &nbsp;·&nbsp; {slide.id}
+                <b>{ch.no}</b>&nbsp;&nbsp;{ch.title} &nbsp;·&nbsp; {slide.id}
               </>
             )}
           </div>

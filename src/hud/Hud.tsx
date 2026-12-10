@@ -2,11 +2,24 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { chapters, firstIndexOfChapter, slides } from '../deck/slides';
+import { LAST_MAIN_CHAPTER } from '../deck/types';
 import { useDeck } from '../engine/store';
 import { goToChapter } from '../engine/transitions';
 
-const STEM = 'M 120 1052 C 520 1034, 900 1062, 1240 1046 S 1700 1030, 1800 1040';
-const N = slides.length;
+// 줄기는 오른쪽 아래의 화면 번호 앞에서 끝난다 (v5: 뒤쪽 장이 짧아 잎이 오른쪽 끝에 몰리므로 번호와 겹치지 않게)
+const STEM = 'M 120 1052 C 470 1034, 800 1062, 1100 1050 S 1480 1046, 1590 1052';
+// 진행 줄기는 본문까지만 센다. 부록(질의응답용)에서는 줄기가 끝까지 찬 채로 둔다.
+const N = slides.filter((s) => s.chapter <= LAST_MAIN_CHAPTER).length;
+// 줄기 위 위치는 화면 수가 아니라 클릭 수(화면에 들어옴 + 빌드)로 잰다 — 뒤쪽의 짧은 장도 잎이 겹치지 않는다
+const STEP_AT: number[] = [];
+let stepSum = 0;
+for (const s of slides.slice(0, N)) {
+  STEP_AT.push(stepSum);
+  stepSum += s.builds + 1;
+}
+const LAST_STEP = Math.max(1, stepSum - 1);
+const fracAt = (index: number, build: number) => (index >= N ? 1 : Math.min(1, (STEP_AT[index] + build) / LAST_STEP));
+const LEAVES = chapters.filter((c) => c.id >= 1 && c.id <= LAST_MAIN_CHAPTER).map((c) => c.id);
 
 function ProgressStem() {
   const target = useDeck((s) => s.target);
@@ -19,8 +32,8 @@ function ProgressStem() {
     const el = path.current!;
     const L = el.getTotalLength();
     setLeaves(
-      [1, 2, 3, 4, 5].map((c) => {
-        const frac = firstIndexOfChapter(c) / (N - 1);
+      LEAVES.map((c) => {
+        const frac = fracAt(firstIndexOfChapter(c), 0);
         const pt = el.getPointAtLength(L * frac);
         return { x: pt.x, y: pt.y, c, frac };
       }),
@@ -28,8 +41,7 @@ function ProgressStem() {
   }, []);
 
   useEffect(() => {
-    const s = slides[target.index];
-    const frac = (target.index + target.build / (s.builds + 1)) / (N - 1);
+    const frac = fracAt(target.index, target.build);
     // SVG 속성으로 넣는다 (CSS 속성이면 GSAP가 반올림해 선이 전부 아니면 전무로만 그려진다)
     gsap.to(grow.current, { attr: { 'stroke-dashoffset': 1 - frac }, duration: 0.9, ease: 'power3.out' });
   }, [target]);

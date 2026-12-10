@@ -678,3 +678,10 @@ button {
     transition: none;
   }
 }
+
+/* 발표 화면의 미리보기(?demo=1)에서 스스로 누를 때: 누르는 자리를 잠깐 보여 준다 */
+.is-tap {
+  transform: scale(0.97);
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+}

@@ -10,6 +10,7 @@
     "prepare-assets": "node scripts/prepare-assets.mjs",
     "typecheck": "tsc -b",
     "frames": "node scripts/publish-frames.mjs",
+    "calc": "node scripts/calc.mjs",
     "render": "/Applications/Blender.app/Contents/MacOS/Blender -b -P scripts/blender/render_shot.py --"
   },
   "dependencies": {
@@ -23,6 +24,7 @@
     "d3-shape": "^3.2.1",
     "gsap": "^3.15.1",
     "pretendard": "^1.3.9",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.187.0",

@@ -8,6 +8,7 @@ export const cameraShots: Record<SceneKey, Record<string, Shot>> = {
   intro: {
     hero: { pos: [-1.75, 1.62, 6.6], target: [-1.75, 1.5, 0] }, // 병이 화면 오른쪽 72% 지점 (노즐이 왼쪽으로 뻗으므로 타이틀과 겹치지 않게)
     toc: { pos: [-2.0, 1.7, 7.2], target: [-2.0, 1.55, 0] },
+    verdict: { pos: [-2.9, 1.7, 8.0], target: [-2.9, 1.55, 0] }, // 결론 한 장: 병은 오른쪽 끝, 왼쪽에 네 줄
   },
   market: {
     drop: { pos: [0, 0.2, 5.2], target: [0, 0, 0] },
@@ -34,6 +35,10 @@ export const cameraShots: Record<SceneKey, Record<string, Shot>> = {
     qa: { pos: [-1.75, 1.62, 6.6], target: [-1.75, 1.5, 0] }, // 인트로 hero와 같은 구도 (수미상관)
     sources: { pos: [-6.4, 1.8, 9.4], target: [-6.4, 1.6, 0] },
   },
+  demo: {
+    // 병이 화면 가운데에 선다. 다가가는 움직임은 카메라가 아니라 병이 한다 (scenes.tsx DemoScene)
+    stage: { pos: [0, 1.75, 9.2], target: [0, 1.7, 0] },
+  },
 };
 
 export const defaultShot: Record<SceneKey, string> = {
@@ -43,4 +48,5 @@ export const defaultShot: Record<SceneKey, string> = {
   bottleneck: 'side',
   benchmark: 'all',
   outro: 'qa',
+  demo: 'stage',
 };

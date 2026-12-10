@@ -4,6 +4,7 @@ import { useDeck } from './engine/store';
 import { overlayRef } from './engine/transitions';
 import { useHtmlFlags, useInput } from './engine/input';
 import { slides } from './deck/slides';
+import type { SceneKey } from './deck/types';
 import { Stage } from './overlay/Stage';
 import { SlideView } from './overlay/SlideView';
 import { LiquidWipe } from './overlay/LiquidWipe';
@@ -11,24 +12,29 @@ import { WorldCanvas } from './world/WorldCanvas';
 import { Hud } from './hud/Hud';
 import { Loader } from './loading/Loader';
 import { IMG } from './assets/manifest';
-import { fx } from './engine/store';
+import { fx, FX_KEY } from './engine/store';
 import { ImageSequence } from './overlay/ImageSequence';
 import { Overview } from './overview/Overview';
 
 function Scrim() {
-  const dim = useDeck((s) => slides[s.view.index].dim ?? 0);
+  // dimAt 이 있으면 클릭 단계마다 어둡기가 달라진다 (S18 시연: 병이 주인공일 때는 밝게, 휴대폰·표가 나오면 어둡게)
+  const dim = useDeck((s) => {
+    const sl = slides[s.view.index];
+    return sl.dimAt?.[Math.min(s.view.build, sl.dimAt.length - 1)] ?? sl.dim ?? 0;
+  });
   const started = useDeck((s) => s.started);
   return <div className="layer scrim" style={{ opacity: started ? dim : 0 }} />;
 }
 
-/** 챕터별 빛·색 무드 — 20분 내내 같은 올리브 톤이 이어지지 않게, 챕터가 바뀌면 화면의 공기가 바뀐다 */
+/** 장면별 빛·색 무드 — 내내 같은 올리브 톤이 이어지지 않게, 3D 장면이 바뀌면 화면의 공기도 바뀐다 (v5: 장이 아니라 장면 기준) */
+const MOOD: Record<SceneKey, number> = { intro: 0, market: 1, capability: 2, bottleneck: 3, benchmark: 4, outro: 5, demo: 0 };
 function Mood() {
-  const chapter = useDeck((s) => slides[s.view.index].chapter);
+  const mood = useDeck((s) => MOOD[slides[s.view.index].scene]);
   const started = useDeck((s) => s.started);
   return (
-    <div className="layer mood" data-chapter={started ? chapter : undefined}>
+    <div className="layer mood" data-chapter={started ? mood : undefined}>
       {[0, 1, 2, 3, 4, 5].map((c) => (
-        <i key={c} className={`mood-${c} ${started && c === chapter ? 'on' : ''}`} />
+        <i key={c} className={`mood-${c} ${started && c === mood ? 'on' : ''}`} />
       ))}
     </div>
   );
@@ -67,7 +73,7 @@ export function App() {
       {/* 라벨 텍스처가 실제 폰트로 그려지도록 폰트 로드 후에 3D를 띄운다 */}
       {fontsReady && <WorldCanvas />}
       {/* L1: Blender 프리렌더 시퀀스 (있을 때만 — 없으면 실시간 3D 연출이 그대로 보임) */}
-      <ImageSequence name="squeeze" driver={() => (fx.key === '0>1' ? fx.squeeze : 0)} />
+      <ImageSequence name="squeeze" driver={() => (fx.key === FX_KEY.squeeze ? fx.squeeze : 0)} />
       <Scrim />
       <Mood />
       <div className="layer vignette" />

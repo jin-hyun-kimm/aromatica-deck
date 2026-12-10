@@ -9,6 +9,7 @@ import { BarChartT, ComboChartT, KPIGrid, LineChartT, ReviewCards, StackedShareT
 import { BrandCase, Bottleneck, Comparison, Flow, MapCallouts, Timeline } from './templates/story';
 import { FinancialTable, Framework, RatioDashboard, WaterfallT } from './templates/finance';
 import { Concern, Duo, GroupBars, Loop, Matrix, O2O, PriceLadder, Roadmap, Targets, TwoCol } from './templates/deck';
+import { Bench2, Demo, Limits, Verdict, Verify } from './templates/v5';
 
 export type TplProps = { slide: Slide; props: Record<string, unknown> };
 
@@ -43,6 +44,11 @@ const TEMPLATES: Record<TemplateName, ComponentType<TplProps>> = {
   O2O,
   Roadmap,
   Targets,
+  Verdict,
+  Verify,
+  Bench2,
+  Limits,
+  Demo,
 };
 
 export function SlideView() {
@@ -55,7 +61,7 @@ export function SlideView() {
   const Tpl = TEMPLATES[slide.template];
   return (
     <BuildContext.Provider value={{ build: view.build, delay, slide }}>
-      <div key={slide.id} className={`tpl tpl-${slide.template}`} data-slide={slide.id}>
+      <div key={slide.id} className={`tpl tpl-${slide.template}`} data-slide={slide.id} data-build={view.build}>
         <Tpl slide={slide} props={slide.props ?? {}} />
         <SourceStrip source={slide.source} check={slide.check} />
       </div>

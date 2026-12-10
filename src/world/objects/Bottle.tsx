@@ -4,8 +4,10 @@ import * as THREE from 'three';
 import { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { bottleProfile as P } from './bottleProfile';
-import { createLabelTexture } from './labelSvg';
-import { fx, useDeck } from '../../engine/store';
+import { BACK_QR, createBackLabelTexture, createLabelTexture } from './labelSvg';
+import { qrMatrix } from '../../deck/qr';
+import { REFILL_URL } from '../../deck/links';
+import { fx, FX_KEY, useDeck } from '../../engine/store';
 
 export const BOTTLE_H = 3.2;
 const H = BOTTLE_H;
@@ -138,6 +140,18 @@ function Bubbles({ fillRef, count }: { fillRef: React.MutableRefObject<number>; 
 }
 
 let labelTexCache: THREE.CanvasTexture | null = null;
+let backTexCache: { qr: THREE.CanvasTexture; empty: THREE.CanvasTexture } | null = null;
+
+// 라벨이 감기는 원통 (앞·뒤 라벨이 같은 크기)
+const LABEL_R = radiusAt((P.label.top + P.label.bottom) / 2) * H * 1.006;
+const LABEL_THETA = 2 * Math.asin(Math.min(0.98, (P.label.width * H) / 2 / LABEL_R));
+const LABEL_H = (P.label.top - P.label.bottom) * H;
+/** 뒷면 라벨의 QR (병 로컬 좌표): 중심 높이 y, 병 축에서의 거리 r(뒤쪽 = -z), 한 변 길이 side */
+export const BACK_QR_LOCAL = (() => {
+  const side = BACK_QR.side * LABEL_THETA * LABEL_R;
+  const y = P.label.top * H - BACK_QR.top * LABEL_H - side / 2;
+  return { y, r: LABEL_R, side };
+})();
 
 const PUMP_SPLIT = P.headFrom; // 이 위 = 눌리는 스프레이 헤드
 
@@ -159,12 +173,14 @@ type BottleProps = {
   fillSpeed?: number;
   /** 투명도 강조 (병목 장면) */
   ghost?: boolean;
+  /** 뒷면 라벨 (시연 장면): 'qr' = QR이 붙어 있음, 'empty' = QR이 떨어져 나간 빈 자리 */
+  back?: 'qr' | 'empty';
   position?: [number, number, number];
   rotationY?: number;
   children?: React.ReactNode;
 };
 
-export function Bottle({ hero = false, fill, fillFrom, fillSpeed = 2.2, ghost = false, position = [0, 0, 0], rotationY = 0, children }: BottleProps) {
+export function Bottle({ hero = false, fill, fillFrom, fillSpeed = 2.2, ghost = false, back, position = [0, 0, 0], rotationY = 0, children }: BottleProps) {
   const group = useRef<THREE.Group>(null);
   const rot = useRef(0);
   const { gl } = useThree();
@@ -184,14 +200,14 @@ export function Bottle({ hero = false, fill, fillFrom, fillSpeed = 2.2, ghost = 
     // 펌프 대는 칼라 속으로 이어져 있다 (가까이서 봐도 틈이 보이지 않게, 눌릴 때도 칼라 속으로 들어감)
     const stemR = upper[0]?.[0] ?? 0.055;
     const pumpHead = new THREE.LatheGeometry(v2([[0, PUMP_SPLIT - 0.05], [stemR, PUMP_SPLIT - 0.05], ...upper]), 64);
-    const bodyR = radiusAt((P.label!.top + P.label!.bottom) / 2) * H;
-    const R = bodyR * 1.006;
-    const halfW = (P.label!.width * H) / 2;
-    const theta = 2 * Math.asin(Math.min(0.98, halfW / R));
-    const labelH = (P.label!.top - P.label!.bottom) * H;
+    const R = LABEL_R;
+    const theta = LABEL_THETA;
+    const labelH = LABEL_H;
     const label = new THREE.CylinderGeometry(R, R, labelH, 64, 1, true, -theta / 2, theta);
+    // 뒷면 라벨: 같은 크기를 반 바퀴 돌린 자리 (바깥에서 보면 글자가 바로 읽힌다)
+    const backLabel = new THREE.CylinderGeometry(R, R, labelH, 64, 1, true, Math.PI - theta / 2, theta);
     const aspect = (theta * R) / labelH;
-    return { shell, liquid, pump, pumpHead, label, labelY: ((P.label!.top + P.label!.bottom) / 2) * H, aspect };
+    return { shell, liquid, pump, pumpHead, label, backLabel, labelY: ((P.label!.top + P.label!.bottom) / 2) * H, aspect };
   }, []);
   const sweep = useMemo(makeSweepMaterial, []);
 
@@ -254,6 +270,22 @@ export function Bottle({ hero = false, fill, fillFrom, fillSpeed = 2.2, ghost = 
     };
   }, [g, ghost]);
 
+  // 뒷면 라벨 재질 (시연 장면에서만). 텍스처 두 장(QR 있음 / 떨어져 나감)은 한 번만 그린다
+  const backMat = useMemo(() => {
+    if (!back) return null;
+    const aniso = gl.capabilities.getMaxAnisotropy();
+    backTexCache ??= { qr: createBackLabelTexture(g.aspect, qrMatrix(REFILL_URL), aniso), empty: createBackLabelTexture(g.aspect, null, aniso) };
+    return new THREE.MeshStandardMaterial({ map: backTexCache.qr, roughness: 0.42, metalness: 0, envMapIntensity: 0.7, transparent: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!back, g]);
+  if (backMat && backTexCache && back) {
+    const want = backTexCache[back];
+    if (backMat.map !== want) {
+      backMat.map = want;
+      backMat.needsUpdate = true;
+    }
+  }
+
   // high 품질에서는 원액 투과 해상도를 높인다
   mats.liquid.thickness = quality === 'high' ? 1.0 : 0.9;
 
@@ -267,7 +299,7 @@ export function Bottle({ hero = false, fill, fillFrom, fillSpeed = 2.2, ghost = 
     if (!grp) return;
     const t = clock.elapsedTime;
     const d = Math.min(dt, 0.05);
-    const squeezing = fx.key === '0>1' && fx.squeeze > 0;
+    const squeezing = fx.key === FX_KEY.squeeze && fx.squeeze > 0;
     if (hero) {
       // v2.1 "광고 촬영" 연출: 항상 정면 + ±12° 느린 흔들림 + 마우스 쪽으로 살짝 (라벨이 사라지지 않는다)
       ptr.current += (pointer.x - ptr.current) * Math.min(1, d * 1.5);
@@ -321,6 +353,7 @@ export function Bottle({ hero = false, fill, fillFrom, fillSpeed = 2.2, ghost = 
       {hero && <Bubbles fillRef={fillRef} count={quality === 'high' ? 22 : 12} />}
       {/* 라벨 */}
       <mesh geometry={g.label} material={mats.label} position-y={g.labelY} renderOrder={2} />
+      {backMat && <mesh geometry={g.backLabel} material={backMat} position-y={g.labelY} renderOrder={2} />}
       {hero && <mesh geometry={g.label} material={sweep} position-y={g.labelY} renderOrder={6} />}
       {/* 펌프: 칼라(고정) + 대·헤드·노즐(눌림) */}
       <mesh geometry={g.pump} material={mats.pump} />

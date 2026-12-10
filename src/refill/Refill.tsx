@@ -64,6 +64,23 @@ const daysFor = (len: Len, wash: Wash, people: People) => 1000 / (((ML_PER_WASH[
 const monthsFor = (days: number) => Math.min(6, Math.max(1, Math.round(days / 30)));
 const monthsLabel = (m: number) => (m === 1 ? '한 달' : `${m}개월`);
 
+// ── 발표 화면(S18)의 휴대폰 미리보기 안에서 열렸을 때 (?demo=1) ──
+// 발표 화면이 보내는 신호(play / reset)에 맞춰 버튼을 스스로 눌러 여섯 단계를 처음부터 끝까지 보여 준다.
+// 휴대폰으로 QR을 찍어 들어온 사람에게는 해당 없다 (주소에 demo 가 없고, 다른 화면 안에 들어 있지도 않다).
+const DEMO = window.parent !== window && new URLSearchParams(location.search).has('demo');
+/** wait(ms)만큼 기다렸다가 화면 안의 sel 을 누른다 — 합계 약 40초 */
+const DEMO_SCRIPT: { wait: number; sel: string }[] = [
+  { wait: 6000, sel: '.rf-btn' }, // 입장 → 두피 체크
+  { wait: 3200, sel: '.rf-options button:nth-child(1)' }, // 가려움
+  { wait: 3000, sel: '.rf-options button:nth-child(1)' }, // 오후면 기름져요
+  { wait: 3000, sel: '.rf-options button:nth-child(2)' }, // 샴푸와 트리트먼트
+  { wait: 8000, sel: '.rf-btn' }, // 추천 → 배송 주기
+  { wait: 3000, sel: 'fieldset:nth-of-type(1) button:nth-child(3)' }, // 머리 길이: 길어요
+  { wait: 2600, sel: 'fieldset:nth-of-type(3) button:nth-child(2)' }, // 같이 쓰는 사람: 둘이서
+  { wait: 4000, sel: '.rf-btn' }, // 배송 주기 → 혜택
+  { wait: 8000, sel: '.rf-btn' }, // 구독 시작하기 → 리필 여권
+];
+
 const dateFmt = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
 const daysFromNow = (d: number) => dateFmt.format(new Date(Date.now() + d * 86400000));
 
@@ -87,7 +104,8 @@ export function Refill() {
   // 화면이 바뀌면 맨 위로 올리고 제목으로 초점을 옮긴다 (화면 읽기 프로그램이 새 화면을 읽도록)
   useEffect(() => {
     window.scrollTo(0, 0);
-    heading.current?.focus({ preventScroll: true });
+    // 발표 화면 안의 미리보기에서는 초점을 가져오지 않는다 (발표자의 방향키가 계속 발표 화면으로 가야 한다)
+    if (!DEMO) heading.current?.focus({ preventScroll: true });
   }, [step]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -108,6 +126,65 @@ export function Refill() {
     setChoice(null);
     go('enter');
   };
+
+  // 발표 화면의 미리보기: 신호를 받으면 처음부터 스스로 넘어간다
+  const demoTimer = useRef<number | undefined>(undefined);
+  const demoRun = useRef(0);
+  useEffect(() => {
+    if (!DEMO) return;
+    const toParent = (data: object) => window.parent.postMessage({ source: 'refill-demo', ...data }, location.origin);
+    const stop = () => {
+      demoRun.current++;
+      window.clearTimeout(demoTimer.current);
+      document.querySelector('.is-tap')?.classList.remove('is-tap');
+    };
+    const reset = () => {
+      stop();
+      setLen('mid');
+      setWash('daily');
+      setPeople('one');
+      restart();
+    };
+    const play = () => {
+      reset();
+      const run = demoRun.current;
+      let k = 0;
+      const step = () => {
+        const act = DEMO_SCRIPT[k++];
+        if (!act) return;
+        demoTimer.current = window.setTimeout(() => {
+          if (run !== demoRun.current) return;
+          const el = document.querySelector<HTMLElement>(`.rf-screen ${act.sel}`);
+          if (!el) return step();
+          // 누르는 자리를 잠깐 보여 준 뒤 실제로 누른다
+          el.classList.add('is-tap');
+          demoTimer.current = window.setTimeout(() => {
+            if (run !== demoRun.current) return;
+            el.classList.remove('is-tap');
+            el.click();
+            step();
+          }, 360);
+        }, act.wait);
+      };
+      step();
+    };
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin !== location.origin || e.source !== window.parent) return;
+      const d = e.data as { source?: string; cmd?: string } | null;
+      if (!d || d.source !== 'aromatica-deck') return;
+      if (d.cmd === 'play') play();
+      else if (d.cmd === 'reset') reset();
+    };
+    window.addEventListener('message', onMessage);
+    toParent({ ready: true });
+    return () => {
+      stop();
+      window.removeEventListener('message', onMessage);
+    };
+  }, []);
+  useEffect(() => {
+    if (DEMO) window.parent.postMessage({ source: 'refill-demo', step }, location.origin);
+  }, [step]);
 
   const days = daysFor(len, wash, people);
   const months = monthsFor(days);

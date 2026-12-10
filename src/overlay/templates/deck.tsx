@@ -4,6 +4,8 @@
 import { Fragment } from 'react';
 import { B, CountUp, Header, Insight, RefChip, Rich, Ring, useBuild, useLate, useShown } from '../components/ui';
 import { IMG } from '../../assets/manifest';
+import { REFILL_URL } from '../../deck/links';
+import { qrMatrix, qrPath } from '../../deck/qr';
 import type { TplProps } from '../SlideView';
 
 type InsightP = { eyebrow?: string; title: string; lines?: string[]; foot?: string };
@@ -195,6 +197,10 @@ export function Matrix({ props }: TplProps) {
     cols: MCol[];
     rows: MRow[];
     labelW?: number;
+    /** 열 너비를 직접 정할 때 (grid-template-columns 값 전체) */
+    gridCols?: string;
+    /** 열 머리글을 큰 제목체 대신 작은 본문체로 (기준 이름이 긴 표) */
+    plain?: boolean;
     imgH?: number;
     size?: 'sm' | 'lg';
     takeaway?: { n: number; eyebrow?: string; text: string };
@@ -207,9 +213,9 @@ export function Matrix({ props }: TplProps) {
       <Header />
       {/* 표는 남는 높이를 줄마다 고르게 나눠 갖는다 (머리글 줄은 그대로) */}
       <div
-        className={`mx mx-${p.size ?? 'md'} ${p.takeaway ? 'has-take' : ''}`}
+        className={`mx mx-${p.size ?? 'md'} ${p.plain ? 'mx-plain' : ''} ${p.takeaway ? 'has-take' : ''}`}
         style={{
-          gridTemplateColumns: `${p.labelW ?? 220}px repeat(${p.cols.length}, 1fr)`,
+          gridTemplateColumns: p.gridCols ?? `${p.labelW ?? 220}px repeat(${p.cols.length}, 1fr)`,
           gridTemplateRows: `max-content repeat(${p.rows.length}, auto)`,
         }}
       >
@@ -492,16 +498,17 @@ export function PriceLadder({ props }: TplProps) {
 // ═════════════════ O2O — 팝업 리필 부스 → QR 쿠폰 → 정기구독 (5-1) ═════════════════
 type Plan = { stage: string; no: string; title: string; en: string; goal: string; lines: string[]; img: keyof typeof IMG; cutout?: boolean; tag?: string };
 function QrGlyph() {
-  // 장식용 QR 무늬 (실제 코드는 아님)
-  const cells = '1110111,1010101,1110111,0001000,1011101,0100010,1110111'.split(',');
+  // 체험 페이지로 가는 실제 QR (작게 그린 것 — 청중이 찍는 큰 QR은 시연 화면 S18에 있다)
+  const m = qrMatrix(REFILL_URL);
   return (
-    <svg className="qr" viewBox="0 0 7 7" width={92} height={92} shapeRendering="crispEdges">
-      {cells.map((row, y) => Array.from(row).map((c, x) => (c === '1' ? <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} /> : null)))}
+    <svg className="qr" viewBox={`-2 -2 ${m.length + 4} ${m.length + 4}`} width={112} height={112} shapeRendering="crispEdges">
+      <path d={qrPath(m)} />
     </svg>
   );
 }
 export function O2O({ props }: TplProps) {
   const p = props as { quote: string; a: Plan; b: Plan; link: { title: string; lines: string[] } };
+  // 1: 팝업 부스 · 2: 병의 QR + 정기구독
   const linkOn = useLate(2);
   const plan = (x: Plan) => (
     <>
@@ -556,7 +563,7 @@ export function O2O({ props }: TplProps) {
           </div>
         ))}
       </B>
-      <B n={3} from="right" className="glass o2o-card" style={{ left: 1120, top: 400, width: 680, height: 582 }}>
+      <B n={2} i={3} from="right" className="glass o2o-card" style={{ left: 1120, top: 400, width: 680, height: 582 }}>
         {plan(p.b)}
       </B>
     </>
@@ -596,7 +603,7 @@ export function Roadmap({ props }: TplProps) {
       ))}
       <B n={p.assumptions.n} from="up" className="rm-assume" style={{ left: 120, top: 668, width: 1680 }}>
         <div className="eyebrow">
-          <b>Assumptions</b>&nbsp;&nbsp;전략 실행을 위한 핵심 가정
+          <b>Assumptions</b>&nbsp;&nbsp;핵심 가정과 팝업에서 할 실험
         </div>
         <div className="rm-cards">
           {p.assumptions.items.map((a) => (
@@ -615,7 +622,7 @@ export function Roadmap({ props }: TplProps) {
 }
 
 // ═════════════════ Targets — KPI 현재 → 목표 + 위험 대응 (5-3) ═════════════════
-type Kpi = { group: string; name: string; now?: number; nowText: string; target: number; targetText: string; max: number; effect: string; ref?: string };
+type Kpi = { group: string; name: string; now?: number; nowText: string; target: number; targetText: string; max: number; effect: string; basis?: string; ref?: string };
 export function Targets({ props }: TplProps) {
   const p = props as { kpis: Kpi[]; risks: { risk: string; detail: string; fix: string }[] };
   const on = useLate(1, 0.3);
@@ -646,10 +653,11 @@ export function Targets({ props }: TplProps) {
               {k.now != null && <i className="tg-mark" style={{ left: `${(k.now / k.max) * 100}%` }} />}
             </div>
             <div className="tg-effect">{k.effect}</div>
+            {k.basis && <div className="tg-basis">{k.basis}</div>}
           </B>
         ))}
       </div>
-      <B n={2} from="up" className="glass tg-risks" style={{ left: 120, top: 566, width: 1680, height: 414 }}>
+      <B n={2} from="up" className={`glass tg-risks ${p.risks.length > 3 ? 'dense' : ''}`} style={{ left: 120, top: 566, width: 1680, height: 414 }}>
         <div className="tg-risk-row head">
           <span>예상 위험</span>
           <span>세부 내용</span>

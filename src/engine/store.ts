@@ -93,7 +93,7 @@ export const fx = {
   enter: 0,
   /** 새로 마운트되는 템플릿이 등장 애니메이션을 시작하기까지 기다릴 시간 (s) */
   enterDelay: 0.5,
-  /** 진행 중인 챕터 전환 키 (예: '0>1') — 장면별 전용 연출이 읽는다 */
+  /** 진행 중인 장면 전환 키 (예: 'intro>market' = 앞 장면>뒤 장면) — 장면별 전용 연출이 읽는다 */
   key: '' as string,
   /** 인트로→1 '짜기' 연출 진행도 0..1 (펌프 누름 → 방울 맺힘 → 카메라로 떨어짐) */
   squeeze: 0,
@@ -102,4 +102,18 @@ export const fx = {
   /** 이미지 시퀀스 재생 위치 (이름 → 0..1) */
   seq: {} as Record<string, number>,
   wipe: { cover: 0, reveal: 0, ox: 0.5, oy: 0.5, tint: 0 },
+  /** 시연 화면: 3D 병 뒷면 QR의 화면 위치 (창 기준 0..1, s = 한 변 ÷ 창 높이). 평면 QR 카드가 여기서 떨어져 나온다 */
+  qr: { x: 0.5, y: 0.5, s: 0.3, seen: false },
 };
+
+/** 전용 연출이 붙은 장면 전환 (앞 장면>뒤 장면). 그 밖의 장면 전환은 기본 리퀴드 와이프 */
+export const FX_KEY = {
+  /** 표지 → 문제: 노즐에 맺힌 방울이 카메라로 떨어진다 */
+  squeeze: 'intro>market',
+  /** 병목 → 역량: 목에 막힌 방울이 부풀다 터진다 */
+  burst: 'bottleneck>capability',
+  /** 근거 → 해결전략: 거품이 아래에서 차오른다 */
+  foam: 'capability>benchmark',
+  /** 벤치마킹 → 선택한 전략: 세 방울이 모이고 빈 병이 다시 차오른다 */
+  refill: 'benchmark>outro',
+} as const;

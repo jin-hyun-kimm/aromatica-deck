@@ -6,10 +6,10 @@ import { Environment, Lightformer } from '@react-three/drei';
 import gsap from 'gsap';
 import { slides } from '../deck/slides';
 import type { SceneKey } from '../deck/types';
-import { fx, rememberQuality, useDeck } from '../engine/store';
+import { fx, FX_KEY, rememberQuality, useDeck } from '../engine/store';
 import { cameraShots, defaultShot } from './cameraShots';
 import { NOZZLE_TIP } from './objects/Bottle';
-import { BenchmarkScene, BottleneckScene, CapabilityScene, IntroScene, MarketScene, OutroScene } from './scenes';
+import { BenchmarkScene, BottleneckScene, CapabilityScene, DemoScene, IntroScene, MarketScene, OutroScene } from './scenes';
 
 export const SCENES: Record<SceneKey, () => React.JSX.Element> = {
   intro: IntroScene,
@@ -18,8 +18,9 @@ export const SCENES: Record<SceneKey, () => React.JSX.Element> = {
   bottleneck: BottleneckScene,
   benchmark: BenchmarkScene,
   outro: OutroScene,
+  demo: DemoScene,
 };
-export const ORDER: SceneKey[] = ['intro', 'market', 'capability', 'bottleneck', 'benchmark', 'outro'];
+export const ORDER: SceneKey[] = ['intro', 'market', 'capability', 'bottleneck', 'benchmark', 'outro', 'demo'];
 
 // 오프라인에서도 동작하는 스튜디오 조명 (HDR 파일을 받지 않음)
 export function Studio() {
@@ -74,18 +75,20 @@ export function CameraRig({ scene }: { scene: SceneKey }) {
     // exit: 앞으로 파고듦 / enter: 뒤에서 앞으로 다가옴 (카메라가 계속 "들어가는" 느낌)
     const push = fx.exit * fx.exit * dist * 0.55 - fx.enter * 2.6;
     tmpP.copy(r.p).addScaledVector(dir, push);
-    tmpP.x += par.current.x * dist * 0.035;
-    tmpP.y += par.current.y * dist * 0.025;
+    // 시연 장면은 QR을 가까이서 잡으므로 마우스 패럴랙스를 거의 끈다 (QR이 화면 가운데에서 밀려나지 않게)
+    const pk = scene === 'demo' ? 0.12 : 1;
+    tmpP.x += par.current.x * dist * 0.035 * pk;
+    tmpP.y += par.current.y * dist * 0.025 * pk;
     tmpT.copy(r.t);
-    // 4→아웃트로: 다시 차오르는 병을 정면에서 보여준 뒤 전략 화면 구도로 빠진다
-    if (scene === 'outro' && fx.key === '4>5' && fx.enter > 0) {
+    // 벤치마킹→선택한 전략: 다시 차오르는 병을 정면에서 보여준 뒤 전략 화면 구도로 빠진다
+    if (scene === 'outro' && fx.key === FX_KEY.refill && fx.enter > 0) {
       const e = THREE.MathUtils.smoothstep(fx.enter, 0.05, 0.55); // enter 1→0.55 동안 병 정면에 머묾
       const qa = cameraShots.outro.qa;
       tmpP.copy(r.p).lerp(sqPos.set(...qa.pos), e);
       tmpT.lerp(sq.set(...qa.target), e);
     }
     // 인트로→1 짜기: 노즐 끝으로 다가가 맺히는 방울을 따라 내려간다
-    if (scene === 'intro' && fx.key === '0>1' && fx.squeeze > 0) {
+    if (scene === 'intro' && fx.key === FX_KEY.squeeze && fx.squeeze > 0) {
       const s = fx.squeeze;
       const k = THREE.MathUtils.smoothstep(s, 0, 0.42);
       const fall = THREE.MathUtils.smoothstep(s, 0.6, 1);

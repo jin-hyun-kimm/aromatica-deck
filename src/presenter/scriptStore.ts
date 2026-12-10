@@ -3,7 +3,8 @@
 // 내보내기 파일을 받아 src/deck/slides.ts 의 notes 에 반영하고 다시 배포한다.
 import { slides } from '../deck/slides';
 
-export const SCRIPT_KEY = 'aromatica-deck-script-v1';
+// v5: 화면 번호가 전부 바뀌어(3-6 → S08 …) 예전에 고친 대본이 다른 화면에 붙지 않도록 저장 이름을 바꿨다
+export const SCRIPT_KEY = 'aromatica-deck-script-v5';
 
 /** 슬라이드 id → 고친 대본. 원문과 같은 화면은 들어 있지 않다. */
 export type Scripts = Record<string, string>;

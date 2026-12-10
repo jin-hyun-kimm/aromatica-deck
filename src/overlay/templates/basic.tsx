@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { B, Rich, Split, Txt, Marquee, useBuild, LeafIcon, ProductLineup } from '../components/ui';
 import { FX_BASIS } from '../../deck/money';
+import { CALC_URL, REFILL_URL, REPO_URL, short } from '../../deck/links';
 import { chapters } from '../../deck/slides';
 import { IMG, IMAGE_SOURCES } from '../../assets/manifest';
 import { goToChapter } from '../../engine/transitions';
@@ -16,7 +17,8 @@ const COURSE = '통계컨설팅의이해';
 
 // ═════════════════ Title (0-1, 5-2 Q&A) ═════════════════
 export function Title({ props }: TplProps) {
-  const p = props as { variant?: 'qa'; title?: string; subtitle?: string };
+  const p = props as { variant?: 'qa'; title?: string; subtitle?: string; metaAt?: number };
+  const metaAt = p.metaAt ?? 1;
   if (p.variant === 'qa') return <QA />;
   return (
     <>
@@ -38,7 +40,7 @@ export function Title({ props }: TplProps) {
           </B>
         )}
       </div>
-      <B n={1} className="title-meta">
+      <B n={metaAt} i={metaAt === 0 ? 12 : 0} className="title-meta">
         <div className="meta-row">
           <span className="meta-k">TEAM</span>
           <span>{TEAM}</span>
@@ -70,7 +72,7 @@ function QA() {
         {TEAM}
       </B>
       <B n={0} i={5} className="qa-hint caption">
-        숫자 키 1–5로 장 이동 · O 키로 전체 화면 목록 · 근거 칩(→ 3-6)을 누르면 해당 화면으로 바로 이동
+        O 키로 전체 화면 목록 (부록 포함) · 숫자 키 1–5로 장 이동, 6은 부록 · 근거 칩(→ S08)을 누르면 해당 화면으로 바로 이동
       </B>
     </div>
   );
@@ -185,6 +187,8 @@ export function KeyMessage({ slide, props }: TplProps) {
     /** 3장 전환 화면: 강조색을 경고색으로 */
     tone?: 'alert';
     quote?: { n: number; label: string; text: string };
+    /** 문장 아래 큰 숫자 (전환 화면: 무엇이 얼마나 나빠졌는지) */
+    figures?: { n: number; items: { label: string; value: string; hint?: string }[] };
     tagline?: { n: number; label: string; text: string };
   };
   const ch = chapters[slide.chapter];
@@ -199,7 +203,7 @@ export function KeyMessage({ slide, props }: TplProps) {
       <div className="km-beam" aria-hidden />
       <B n={0} i={0}>
         <div className="eyebrow">
-          <b>{p.eyebrow ?? 'Key Message'}</b>&nbsp;&nbsp;·&nbsp;&nbsp;Chapter {ch.no}
+          <b>{p.eyebrow ?? 'Key Message'}</b>&nbsp;&nbsp;·&nbsp;&nbsp;{ch.no} {ch.title}
         </div>
       </B>
       <p className="km-text">
@@ -211,6 +215,17 @@ export function KeyMessage({ slide, props }: TplProps) {
           <span>
             <Rich>{p.support}</Rich>
           </span>
+        </B>
+      )}
+      {p.figures && (
+        <B n={p.figures.n} from="up" className="km-figures">
+          {p.figures.items.map((f) => (
+            <div key={f.label} className="km-figure">
+              <span className="km-figure-label">{f.label}</span>
+              <b className="num">{f.value}</b>
+              {f.hint && <em>{f.hint}</em>}
+            </div>
+          ))}
         </B>
       )}
       {p.quote && (
@@ -251,17 +266,24 @@ export function KeyMessage({ slide, props }: TplProps) {
 // ═════════════════ Sources ═════════════════
 // 화면 아래 출처 띠에 적은 자료를 한곳에 모은 목록
 const DATA_SOURCES: { what: string; src: string }[] = [
-  { what: '아로마티카 매출·제품별 매출·생산·원료 매입·주요 매출처', src: '아로마티카 사업보고서(2025.12) · 분기보고서(2026.09), 금융감독원 전자공시 DART' },
+  { what: '아로마티카 매출·제품별 매출·생산·원료 매입·주요 매출처', src: '아로마티카 사업보고서(2025.12) · 반기보고서(2026.06) · 분기보고서(2026.09), 금융감독원 전자공시 DART' },
   { what: '부산물 재활용 (로즈마리 21.253kg)', src: '아로마티카 2023 지속가능경영보고서 (GRI 301-2)' },
   { what: '원료 산지·추출 방식', src: '아로마티카 공식 원료 안내 aromatica.co/ingredients/rosemary' },
   { what: '달바글로벌 매출·수출 비중·판관비', src: '달바글로벌 사업보고서(2025.12) · 분기보고서(2026.09), DART' },
   { what: '미국 헤어케어 사용 행태 (86% · 18% · 16%, 18–34세)', src: 'YouGov, US hair care trends 2025 (2025.08, 미국 성인 1,236명)' },
-  { what: '두피 고민·신제품 시도 의향', src: 'The Benchmarking Company 소비자 조사 (2025.08, 미국 뷰티 구매자 약 3,700명)' },
+  { what: '최근 겪은 두피 고민 (여성 응답자)', src: 'The Benchmarking Company 소비자 조사 (2025.08, 미국 뷰티 구매자 약 3,700명)' },
   { what: "'rosemary shampoo' 인기도 지수", src: 'Spate, 2025 Hair Report: Care & Styling Products (2024.07–2025.06, Google 검색 + TikTok 조회)' },
   { what: '아베다 반복 구매율 45%', src: 'Aveda Means Business, Invati\'s Impact: 10 Years of Growth (2022.08)' },
   { what: '대미 화장품 수출 증가율', src: '식품의약품안전처 화장품 수출 통계 (2026년 상반기는 잠정치)' },
   { what: '미국 Amazon 리뷰 정성 분석 · 제품 가격', src: 'Amazon.com 제품 페이지 (팀 직접 조사, 상위 리뷰 각 8개)' },
-  { what: '미국 헤어·두피케어 시장 규모·성장률', src: '시장조사 자료 인용 (원 보고서 확인 필요)' },
+  { what: '미국 헤어·두피케어 시장 규모·성장률 (부록 A-1에만 사용)', src: '시장조사 자료 인용 — 원 보고서를 확인하지 못해 본문에서 뺌' },
+];
+
+// 결과물 · 분석자료 · 코드 (누르면 열린다)
+const OUTPUTS: { what: string; url: string }[] = [
+  { what: '결과물 — QR 체험 페이지', url: REFILL_URL },
+  { what: '분석자료 — 핵심 수치 계산표', url: CALC_URL },
+  { what: '발표 사이트 코드', url: REPO_URL },
 ];
 
 export function Sources() {
@@ -275,6 +297,19 @@ export function Sources() {
       <h2 className="h2">
         <Split text="자료 출처" delay={0.05} />
       </h2>
+      {/* 결과물 · 분석자료 · 코드: 제목 오른쪽 (누르면 열린다) */}
+      <B n={0} i={1} className="src-outbox">
+        <ul className="src-out">
+          {OUTPUTS.map((o) => (
+            <li key={o.url}>
+              <span>{o.what}</span>
+              <a data-interactive href={o.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
+                {short(o.url)}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </B>
       <div className="src-cols">
         <B n={0} i={2} className="src-col">
           <div className="src-head">데이터 · 문헌</div>
@@ -289,7 +324,9 @@ export function Sources() {
           <div className="caption src-note">달러 금액은 원화로 환산해 표기 · {FX_BASIS}</div>
         </B>
         <B n={0} i={3} className="src-col">
-          <div className="src-head">이미지 출처</div>
+          <div className="src-head">
+            이미지 출처 <span className="src-head-note">경쟁사 이미지는 원본 그대로 사용 (색 보정·변형 없음)</span>
+          </div>
           <ol>
             {IMAGE_SOURCES.map((s, i) => (
               <li key={i}>
@@ -298,7 +335,6 @@ export function Sources() {
               </li>
             ))}
           </ol>
-          <div className="caption src-note">경쟁사 이미지는 원본 그대로 사용 (색 보정·변형 없음)</div>
         </B>
       </div>
     </div>

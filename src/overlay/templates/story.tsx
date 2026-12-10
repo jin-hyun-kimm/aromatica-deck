@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { B, ExBadge, Header, Rich, Split, Stepper, Txt, useBuild, useShown } from '../components/ui';
 import { IMG } from '../../assets/manifest';
+import { NECK_STAGE } from '../../deck/slides';
 import usDots from '../../assets/usDots.json';
 import type { TplProps } from '../SlideView';
 
@@ -229,7 +230,8 @@ export function Bottleneck({ props }: TplProps) {
     stepper?: { steps: string[]; on: number[] };
   };
   const { build } = useBuild();
-  const s4 = useShown(4);
+  const { flowAt, jamAt } = NECK_STAGE;
+  const jam = useShown(jamAt);
   const bodyLabel = p.bodyLabel ?? ['내부 역량', 'Body'];
   const neckLabel = p.neckLabel ?? ['미국 성과', 'Neck'];
   const chips = p.chips ?? ['흐름 시작 ↑', '정체'];
@@ -238,11 +240,11 @@ export function Bottleneck({ props }: TplProps) {
       <Header right={p.stepper && <Stepper steps={p.stepper.steps} on={p.stepper.on} />} />
       <svg className="leader-svg" width={1920} height={1080}>
         {/* 3D 병(루트 인핸서) 화면 좌표 (cameraShots.bottleneck.neck 기준): 몸통 왼쪽 가장자리 ≈ (854, 678), 목(칼라 바로 아래) 오른쪽 ≈ (1002, 438) */}
-        <path className={`leader ${build >= 1 ? 'on' : ''}`} d="M 640 640 C 740 640, 780 678, 850 678" pathLength={1} />
-        <path className={`leader alert ${build >= 3 ? 'on' : ''}`} d="M 1180 330 C 1110 330, 1090 438, 1006 438" pathLength={1} />
+        <path className={`leader ${build >= flowAt ? 'on' : ''}`} d="M 640 640 C 740 640, 780 678, 850 678" pathLength={1} />
+        <path className={`leader alert ${build >= jamAt ? 'on' : ''}`} d="M 1180 330 C 1110 330, 1090 438, 1006 438" pathLength={1} />
       </svg>
 
-      <B n={1} from="left" className="bn-group" style={{ left: 120, top: 400, width: 520 }}>
+      <B n={flowAt} from="left" className="bn-group" style={{ left: 120, top: 400, width: 520 }}>
         <div className="bn-label">
           <span className="bn-dot" /> {bodyLabel[0]} <span className="bn-en">{bodyLabel[1]}</span>
         </div>
@@ -256,7 +258,7 @@ export function Bottleneck({ props }: TplProps) {
         ))}
       </B>
 
-      <B n={3} from="right" className={`bn-group neck ${build >= 3 ? 'alert' : ''}`} style={{ left: 1180, top: 250, width: 560 }}>
+      <B n={jamAt} from="right" className={`bn-group neck ${build >= jamAt ? 'alert' : ''}`} style={{ left: 1180, top: 250, width: 560 }}>
         <div className="bn-label">
           <span className="bn-dot" /> {neckLabel[0]} <span className="bn-en">{neckLabel[1]}</span>
         </div>
@@ -271,16 +273,16 @@ export function Bottleneck({ props }: TplProps) {
       </B>
 
       <div className="bn-status" style={{ left: 1030, top: 486 }}>
-        <span className={`bn-chip ${build === 2 ? 'on' : ''}`}>{chips[0]}</span>
-        <span className={`bn-chip alert ${build >= 3 ? 'on' : ''}`}>{chips[1]}</span>
+        <span className={`bn-chip ${build === flowAt ? 'on' : ''}`}>{chips[0]}</span>
+        <span className={`bn-chip alert ${build >= jamAt ? 'on' : ''}`}>{chips[1]}</span>
       </div>
 
-      <B n={4} from="up" className="bn-sentence" style={{ left: 1180, top: 760, width: 620 }}>
+      <B n={jamAt} i={9} from="up" spotlight={false} className="bn-sentence" style={{ left: 1180, top: 760, width: 620 }}>
         <div className="eyebrow">
           <b>Core Problem</b>
         </div>
         <p className="bn-sentence-text">
-          <Split text={p.sentence} active={s4} stagger={0.028} />
+          <Split text={p.sentence} active={jam} delay={0.6} stagger={0.028} />
         </p>
       </B>
     </>

@@ -4,11 +4,12 @@ import * as THREE from 'three';
 import { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Float, useTexture } from '@react-three/drei';
-import { Bottle, BackGlow, BOTTLE_H, radiusAt, makeRimMaterial, NOZZLE_TIP } from './objects/Bottle';
+import { Bottle, BackGlow, BACK_QR_LOCAL, BOTTLE_H, radiusAt, makeRimMaterial, NOZZLE_TIP } from './objects/Bottle';
 import { bottleProfile as P } from './objects/bottleProfile';
 import { LeafParticles } from './objects/RosemaryParticles';
-import { fx, useDeck } from '../engine/store';
-import { slides } from '../deck/slides';
+import { fx, FX_KEY, useDeck } from '../engine/store';
+import { NECK_STAGE, slides } from '../deck/slides';
+import { cameraShots } from './cameraShots';
 import { IMG } from '../assets/manifest';
 import usDots from '../assets/usDots.json';
 
@@ -49,7 +50,7 @@ function SqueezeDrop() {
   useFrame(() => {
     const m = ref.current;
     if (!m) return;
-    const s = fx.key === '0>1' ? fx.squeeze : fx.warm ? 0.5 : 0;
+    const s = fx.key === FX_KEY.squeeze ? fx.squeeze : fx.warm ? 0.5 : 0;
     if (s <= 0.28) {
       m.visible = false;
       return;
@@ -86,8 +87,8 @@ export function IntroScene() {
 
 export function OutroScene() {
   const slide = useViewSlide();
-  // §6.2 4→아웃트로: 세 방울이 모여 병으로 흡수 → 거의 빈 병이 다시 가득 차오름 (수미상관: 처음보다 더 채워진 병)
-  const refill = useMemo(() => fx.key === '4>5', []);
+  // §6.2 벤치마킹→선택한 전략: 세 방울이 모여 병으로 흡수 → 거의 빈 병이 다시 가득 차오름 (수미상관: 처음보다 더 채워진 병)
+  const refill = useMemo(() => fx.key === FX_KEY.refill, []);
   return (
     <group>
       <BackGlow position={[0, 1.6, -3]} scale={[12, 9]} strength={slide.shot === 'qa' ? 0.6 : 0.42} />
@@ -260,7 +261,7 @@ export function MarketScene() {
 // 커버는 실제 제품 라인업(오버레이 ProductLineup)이, 2-4 흐름도는 오버레이의 빛나는 선이 맡는다.
 // 3D는 은은한 백라이트와 잎, 그리고 2→3 전환의 거품만 그린다.
 
-// ═════════════════ 2→3: 거품이 아래에서 폭발적으로 차오름 (§6.2, §5.2 FoamBubbles) ═════════════════
+// ═════════════════ 근거→해결전략: 거품이 아래에서 폭발적으로 차오름 (§6.2, §5.2 FoamBubbles) ═════════════════
 function FoamBubbles() {
   const ref = useRef<THREE.InstancedMesh>(null);
   const quality = useDeck((s) => s.quality);
@@ -284,7 +285,7 @@ function FoamBubbles() {
   useFrame(({ clock }) => {
     const m = ref.current;
     if (!m) return;
-    const e = fx.key === '2>3' ? fx.exit : fx.warm ? 0.5 : 0;
+    const e = fx.key === FX_KEY.foam ? fx.exit : fx.warm ? 0.5 : 0;
     m.visible = e > 0;
     if (e <= 0) return;
     const t = clock.elapsedTime;
@@ -319,7 +320,7 @@ export function CapabilityScene() {
 // ═════════════════ Bottleneck (챕터 3) — 몸통에서 올라온 흐름이 목에서 막히는 장면 ═════════════════
 // 입자의 길: 몸통(위로) → 목 → 펌프 대 → 노즐(왼쪽) → 분사.
 //  · 흐름이 뚫려 있을 때: 노즐 끝에서 빛나는 안개가 힘차게 뿜어져 나온다 (역량 → 성과)
-//  · 정체(3-7 빌드 3~, 3-8): 대부분이 목 아래에 붉게 쌓이고, 분사는 가는 한 줄기만 남는다
+//  · 정체(병목 화면의 jamAt 단계부터, 그 다음 근거 종합 화면까지): 대부분이 목 아래에 붉게 쌓이고, 분사는 가는 한 줄기만 남는다
 const NECK = P.neckTop;
 const HEAD_Y = (P.nozzle.top + P.nozzle.bottom) / 2;
 const RISE = HEAD_Y - NECK; // 목 → 헤드
@@ -379,9 +380,9 @@ function FlowParticles() {
   useFrame(({ clock }, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
     const t = clock.elapsedTime;
-    const onNeck = slide.id === '3-7';
-    const wantSpeed = onNeck ? (build >= 2 ? 1 : 0.06) : 0.45;
-    const wantAlert = onNeck ? (build >= 3 ? 1 : 0) : slide.id === '3-8' ? 1 : 0;
+    const onNeck = slide.id === NECK_STAGE.id;
+    const wantSpeed = onNeck ? (build >= NECK_STAGE.flowAt ? 1 : 0.06) : 0.45;
+    const wantAlert = onNeck ? (build >= NECK_STAGE.jamAt ? 1 : 0) : slide.id === NECK_STAGE.after ? 1 : 0;
     speed.current += (wantSpeed - speed.current) * Math.min(1, dt * 1.5);
     alert.current += (wantAlert - alert.current) * Math.min(1, dt * 1.2);
     mat.uniforms.uAlert.value = alert.current;
@@ -466,7 +467,7 @@ function NeckRing() {
   const m2 = useMemo(mk, []);
   const a = useRef(0);
   useFrame(({ clock }, dt) => {
-    const want = (slide.id === '3-7' && build >= 3) || slide.id === '3-8' || fx.warm ? 1 : 0;
+    const want = (slide.id === NECK_STAGE.id && build >= NECK_STAGE.jamAt) || slide.id === NECK_STAGE.after || fx.warm ? 1 : 0;
     a.current += (want - a.current) * Math.min(1, dt * 2);
     const t = clock.elapsedTime;
     const beat = 0.5 + 0.5 * Math.sin(t * 4.2);
@@ -489,7 +490,7 @@ function NeckRing() {
   );
 }
 
-// ═════════════════ 3→4: 병목에 막힌 방울이 부풀다가 터짐 (§6.2) ═════════════════
+// ═════════════════ 병목→역량: 병목에 막힌 방울이 부풀다가 터짐 (§6.2) ═════════════════
 const glowBubbleVert = /* glsl */ `varying vec3 vN; varying vec3 vW;
   void main(){
     mat4 m = modelMatrix;
@@ -543,7 +544,7 @@ function NeckBurst() {
     const d = drop.current;
     const sh = shards.current;
     if (!d || !sh) return;
-    const e = fx.key === '3>4' ? fx.exit : fx.warm ? 0.7 : 0;
+    const e = fx.key === FX_KEY.burst ? fx.exit : fx.warm ? 0.7 : 0;
     d.visible = e > 0 && e < 0.86;
     sh.visible = e > 0.6;
     if (e <= 0) return;
@@ -607,49 +608,24 @@ const dropFrag = `uniform vec3 uRim; varying vec3 vN; varying vec3 vW;
 #include <colorspace_fragment>
 }`;
 
-// 슬라이드별 방울 배치 [x, y, scale] — 오버레이 글자·카드와 겹치지 않게
+// 방울 배치 [x, y, scale]. v5의 벤치마킹 장면 화면(대안 비교·벤치마킹)은 표·카드라서 제품을 오버레이의 선명한 컷으로 보여 주고
+// 방울은 화면 아래에 숨겨 둔다. 다음 화면(선택한 전략)으로 넘어갈 때 아래에서 올라와 하나로 모인다.
 const HIDE: [number, number, number][] = [
   [-3.2, -4, 0],
   [0, -4, 0],
   [3.2, -4, 0],
 ];
-const DROP_LAYOUT: Record<string, [number, number, number][]> = {
-  '4-0': [
-    [2.0, 1.15, 0.72],
-    [3.75, -0.25, 0.8],
-    [2.25, -1.45, 0.66],
-  ], // 커버: 오른쪽에 삼각형으로 모임
-  // 표·카드 화면은 제품을 오버레이의 선명한 컷으로 보여준다 (방울은 숨김)
-  '4-1': HIDE,
-  '4-2': HIDE,
-  '4-3': HIDE,
-  '4-4': [
-    [-1.9, -1.82, 0.36],
-    [0, -1.82, 0.36],
-    [1.9, -1.82, 0.36],
-  ], // 시사점: 카드 아래 작게 한 줄
-  '4-5': HIDE,
-  '4-6': HIDE,
-  '4-7': [
-    [-1.9, -1.82, 0.34],
-    [0, -1.82, 0.34],
-    [1.9, -1.82, 0.34],
-  ],
-};
 
 function BrandDrop({ idx, img, rim, phase }: { idx: number; img: string; rim: string; phase: number }) {
   const tex = useTexture(img);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   const aspect = (tex.image as HTMLImageElement | undefined) ? (tex.image as HTMLImageElement).width / (tex.image as HTMLImageElement).height : 0.45;
-  const slide = useViewSlide();
-  const layout = DROP_LAYOUT[slide.id]?.[idx] ?? [(idx - 1) * 3.2, 0, 1];
+  const layout = HIDE[idx];
   const outer = useRef<THREE.Group>(null);
   const goal = useMemo(() => new THREE.Vector3(), []);
-  // §6.2 3→4: 병목에서 터진 방울이 화면 가운데에서 세 방울로 갈라져 제자리로 퍼진다
-  //      4→아웃트로: 세 방울이 가운데로 모여 하나가 된다
-  const fromBurst = useMemo(() => fx.key === '3>4', []);
-  const base = useRef({ p: new THREE.Vector3(fromBurst ? 0 : layout[0], fromBurst ? 0.4 : layout[1], 0), s: fromBurst ? 0.12 : Math.max(0.0001, layout[2]) });
+  // §6.2 벤치마킹→선택한 전략: 세 방울이 가운데로 모여 하나가 된다
+  const base = useRef({ p: new THREE.Vector3(layout[0], layout[1], 0), s: Math.max(0.0001, layout[2]) });
   const CENTER = useMemo(() => new THREE.Vector3(0, 0.2, 0), []);
   const g = useRef<THREE.Group>(null);
   const prod = useRef<THREE.Mesh>(null);
@@ -675,7 +651,7 @@ function BrandDrop({ idx, img, rim, phase }: { idx: number; img: string; rim: st
       b.s = THREE.MathUtils.lerp(b.s, Math.max(0.0001, layout[2]), k);
       o.position.copy(b.p);
       let s = b.s;
-      if (fx.key === '4>5' && fx.exit > 0) {
+      if (fx.key === FX_KEY.refill && fx.exit > 0) {
         const e = THREE.MathUtils.smoothstep(fx.exit, 0, 0.85);
         o.position.lerp(CENTER, e);
         s = THREE.MathUtils.lerp(Math.max(b.s, 0.5), 0.35, e);
@@ -722,3 +698,80 @@ useTexture.preload(IMG.avedaCutout);
 useTexture.preload(IMG.dalbaMist);
 useTexture.preload(IMG.shampoo);
 useTexture.preload(IMG.rootEnhancer);
+
+// ═════════════════ Demo (결과물 시연) — 병이 한 바퀴 돌고 뒷면 QR로 다가간다 ═════════════════
+// 카메라는 demo.stage 에 서 있고 병(rig)이 움직인다. 단계(빌드)마다 병이 서는 자리:
+//   0   한 바퀴 반 돌아 뒷면을 보이면서 카메라 앞으로 다가와, 뒷면 라벨의 QR이 화면 가운데에 온다
+//   1   평면 QR 카드가 떨어져 나오면 오른쪽 뒤로 물러나 천천히 돈다
+//   2~  화면 밖 (휴대폰·본사 화면에 자리를 내준다)
+const DEMO_CAM = cameraShots.demo.stage;
+const QR_ON_SCREEN = 0.45; // 다가갔을 때 QR 한 변 ÷ 화면 높이
+const HALF_FOV_TAN = Math.tan(THREE.MathUtils.degToRad(35 / 2));
+const smooth = (x: number) => x * x * (3 - 2 * x);
+
+export function DemoScene() {
+  const build = useDeck((s) => s.view.build);
+  const rig = useRef<THREE.Group>(null);
+  const { camera } = useThree();
+  // played = 처음 들어왔을 때의 "한 바퀴 → 다가감"을 이미 보여 줬는지 (뒤 화면에서 돌아왔으면 다시 틀지 않는다)
+  const st = useRef({ t: 0, angle: 0, played: build > 0 });
+  const pose = useMemo(() => {
+    const d = BACK_QR_LOCAL.side / (QR_ON_SCREEN * 2 * HALF_FOV_TAN); // QR 면에서 카메라까지
+    return {
+      home: new THREE.Vector3(0, 0, 0),
+      close: new THREE.Vector3(DEMO_CAM.target[0], DEMO_CAM.target[1] - BACK_QR_LOCAL.y, DEMO_CAM.pos[2] - d - BACK_QR_LOCAL.r),
+      aside: new THREE.Vector3(2.75, 0.05, -0.6),
+      away: new THREE.Vector3(8.5, 0, -2.5),
+    };
+  }, []);
+  const top = useMemo(() => new THREE.Vector3(), []);
+  const bottom = useMemo(() => new THREE.Vector3(), []);
+
+  useFrame((_, dtRaw) => {
+    const g = rig.current;
+    if (!g) return;
+    const dt = Math.min(dtRaw, 0.05);
+    const s = st.current;
+    if (build === 0 && !s.played) {
+      // 1초 숨을 고르고 → 한 바퀴 반(앞 → 뒤) → 돌면서 다가간다
+      if (!fx.warm) s.t += dt;
+      s.angle = smooth(THREE.MathUtils.clamp((s.t - 1.0) / 5.4, 0, 1)) * Math.PI * 3;
+      g.position.lerpVectors(pose.home, pose.close, smooth(THREE.MathUtils.clamp((s.t - 3.4) / 3.6, 0, 1)));
+      if (s.t > 7.2) s.played = true;
+    } else {
+      const k = 1 - Math.exp(-dt * 3.2);
+      if (build === 0) {
+        // 뒤 단계에서 돌아왔을 때: 가장 가까운 "뒷면이 정면" 각도로 곧장 QR 앞에 선다
+        const want = Math.PI + Math.PI * 2 * Math.round((s.angle - Math.PI) / (Math.PI * 2));
+        s.angle += (want - s.angle) * k;
+        g.position.lerp(pose.close, k);
+      } else {
+        s.played = true;
+        s.angle += dt * 0.35; // 물러난 뒤에는 천천히 계속 돈다
+        g.position.lerp(build === 1 ? pose.aside : pose.away, k);
+      }
+    }
+    g.rotation.y = s.angle;
+
+    // 뒷면 QR의 화면 위치를 오버레이에 넘긴다 (평면 QR 카드가 여기서 떨어져 나온다)
+    g.updateWorldMatrix(true, false);
+    top.set(0, BACK_QR_LOCAL.y + BACK_QR_LOCAL.side / 2, -BACK_QR_LOCAL.r).applyMatrix4(g.matrixWorld).project(camera);
+    bottom.set(0, BACK_QR_LOCAL.y - BACK_QR_LOCAL.side / 2, -BACK_QR_LOCAL.r).applyMatrix4(g.matrixWorld).project(camera);
+    fx.qr.x = (top.x + bottom.x) / 4 + 0.5;
+    fx.qr.y = 0.5 - (top.y + bottom.y) / 4;
+    fx.qr.s = Math.abs(top.y - bottom.y) / 2;
+    // 뒷면이 카메라를 보고 있고 충분히 가까울 때만 "QR이 보인다"
+    fx.qr.seen = Math.cos(s.angle - Math.PI) > 0.92 && fx.qr.s > 0.3;
+  });
+
+  return (
+    <group>
+      <BackGlow position={[0, 1.6, -3]} scale={[13, 9]} strength={0.5} />
+      <group ref={rig}>
+        <Bottle back={build >= 1 ? 'empty' : 'qr'} />
+      </group>
+      <LeafParticles count={60} />
+      <FloorGlow />
+    </group>
+  );
+}

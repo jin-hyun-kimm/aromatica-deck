@@ -4,6 +4,7 @@ import { next, prev, goTo, goToChapter, goFirst, goLast } from './transitions';
 import { openPresenterWindow, startMainSync } from './sync';
 import { useDeck, toast, rememberQuality } from './store';
 import { slides } from '../deck/slides';
+import { LAST_MAIN_CHAPTER } from '../deck/types';
 
 export function startPresentation() {
   const s = useDeck.getState();
@@ -42,8 +43,8 @@ export function useInput() {
         else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp') s.set({ ovSel: Math.max(0, s.ovSel - 1) });
         else if (k === 'Enter' || k === ' ') {
           s.set({ overview: false });
-          goTo(s.ovSel, 0, true);
-        } else if (/^[0-5]$/.test(k)) s.set({ ovSel: Math.max(0, slides.findIndex((x) => x.chapter === Number(k))) });
+          goTo(s.ovSel, slides[s.ovSel].chapter > LAST_MAIN_CHAPTER ? slides[s.ovSel].builds : 0, true);
+        } else if (/^[0-6]$/.test(k)) s.set({ ovSel: Math.max(0, slides.findIndex((x) => x.chapter === Number(k))) });
         return;
       }
       if (k === 'o' || k === 'O') return s.set({ overview: true, ovSel: s.target.index });
@@ -109,7 +110,7 @@ export function useInput() {
         case 'Escape':
           return;
       }
-      if (/^[0-5]$/.test(k)) goToChapter(Number(k));
+      if (/^[0-6]$/.test(k)) goToChapter(Number(k));
     };
 
     // 화면 빈 곳 좌클릭 = 다음
