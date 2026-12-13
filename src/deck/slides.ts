@@ -423,7 +423,7 @@ export const slides: Slide[] = [
     shot: 'data',
     builds: 1,
     dim: 0.72,
-    source: '계산표: scripts/calc.mjs 가 만든 calc.csv · calc.xlsx (사이트와 함께 공개) · 원 숫자는 사업보고서(2025.12) · 분기보고서(2026.09)',
+    source: '계산표: calc.xlsx (계산용·확인용 시트, 사이트와 함께 공개) · 원 숫자는 사업보고서(2025.12) · 분기보고서(2026.09)',
     props: {
       note: '화면에 쓴 수치를 보고서의 **원 숫자로 다시 계산**했다. 수치마다 **원문의 어느 표**에서 가져왔는지 계산표에 적었다.',
     },

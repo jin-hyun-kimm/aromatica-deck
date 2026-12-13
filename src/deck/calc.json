@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10",
+  "generatedAt": "2026-12-13",
   "summary": {
     "match": 63,
     "mismatch": 0,
@@ -9,7 +9,7 @@
   "rows": [
     {
       "id": "americas-double",
-      "screen": "S02",
+      "screen": "S04",
       "label": "미주 매출 배수",
       "shown": "2배",
       "formula": "59.96 ÷ 29.81",

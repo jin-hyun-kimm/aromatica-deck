@@ -19,7 +19,7 @@
 함께 배포되는 것:
 
 - **체험 페이지** `/refill/` — 병의 QR이 여는 화면. 서버·로그인·개인정보 입력 없이 휴대폰 안에서만 동작한다.
-- **계산표** `/calc/` — 화면에 쓴 핵심 수치를 공시의 원 숫자로 다시 계산한 표 (`calc.csv`, `calc.xlsx` 포함). `scripts/calc.mjs` 가 만든다.
+- **계산표** `/calc/` — 화면에 쓴 핵심 수치를 공시의 원 숫자로 다시 계산한 표 (`calc.xlsx` 포함). 페이지는 `scripts/calc.mjs` 가 만들고, 엑셀은 팀원이 수기로 재확인한 파일이다 (수치를 고치면 엑셀도 손으로 고친다).
 
 ## 실행
 
@@ -77,7 +77,7 @@ npx serve dist       # 와이파이가 안 될 때: dist 폴더를 USB에 담아
 화면의 핵심 수치는 `scripts/calc.mjs`가 공시의 원 숫자로 다시 계산해 `일치 / 불일치 / 확인 필요`로 판정한다. S12 화면이 그 결과(`src/deck/calc.json`)를 읽는다.
 
 ```bash
-npm run calc    # src/deck/calc.json, public/calc/{index.html, calc.csv, calc.xlsx} 다시 만들기
+npm run calc    # src/deck/calc.json, public/calc/index.html 다시 만들기
 ```
 
 화면 수치를 고쳤으면 `calc.mjs`의 `ROWS`에서 그 행의 `shown`·`target`을 같이 고치고 다시 돌린다. 원문 대조를 사람이 다시 마쳤으면 `HUMAN_RECHECKED`를 `true`로 바꾼다.

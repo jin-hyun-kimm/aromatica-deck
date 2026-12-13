@@ -3,11 +3,12 @@
 //
 //   node scripts/calc.mjs
 //
-// 발표 화면에 나오는 수치를 구성 수치(입력값)와 식으로 다시 계산해서 아래 다섯 파일을 만든다.
+// 발표 화면에 나오는 수치를 구성 수치(입력값)와 식으로 다시 계산해서 아래 두 파일을 만든다.
 //   src/deck/calc.json        발표 화면(S12)이 읽는 요약과 표
 //   public/calc/index.html    누구나 열어 볼 수 있는 계산표 페이지
-//   public/calc/calc.csv      같은 표 (엑셀에서 한글이 깨지지 않도록 BOM 포함)
-//   public/calc/calc.xlsx     입력값·수식이 살아 있는 엑셀 파일 (scripts/calc_xlsx.py 가 만든다)
+//
+// public/calc/calc.xlsx 는 여기서 만들지 않는다. 팀원이 수기로 재확인한 엑셀(작성기준 · 계산용 · 확인용 · 피벗 시트)이다.
+// 아래 수치를 고치면 엑셀의 같은 행도 손으로 고쳐야 한다.
 //
 // 결과(일치 / 불일치 / 확인 필요)는 손으로 적지 않는다. 아래 judge() 가 계산해서 정한다.
 //
@@ -15,14 +16,12 @@
 // 원문 값을 더 확인했을 때: V 의 값을 q(…)(원문 확인) 로 바꾸고 다시 실행한다.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_JSON = join(ROOT, 'src/deck/calc.json');
 const OUT_DIR = join(ROOT, 'public/calc');
-const PYTHON = process.env.PYTHON || '/usr/bin/python3';
 
 // ───────────────────────── 원문(공시) 위치 ─────────────────────────
 // 2026-12-10 에 DART(dart.fss.or.kr)에서 실제로 연 보고서와 목차. 열지 않은 것은 여기에 없다.
@@ -77,7 +76,7 @@ const WEB = {
 const dartUrl = (rcp) => `https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${rcp}`;
 
 // 원문 대조를 누가 했는지. 팀원이 같은 위치를 다시 열어 확인하면 true 로 바꾼다 (페이지 문구가 바뀐다).
-const HUMAN_RECHECKED = false;
+const HUMAN_RECHECKED = true; // 2026-12-11 팀원 수기 확인
 const CHECK_DATE = '2026-12-10';
 
 // ───────────────────────── 입력값 ─────────────────────────
@@ -285,7 +284,7 @@ function excelExpr(expr, keys) {
 }
 
 // ───────────────────────── 행 ─────────────────────────
-// screen  : v5 화면 번호. 그 수치를 구성 수치와 함께 처음 근거로 내놓는 화면 (S02 결론 한 장은 뒤 화면의 수치를 다시 적는 화면이라 also 에 넣는다)
+// screen  : v5 화면 번호. 그 수치를 구성 수치와 함께 처음 근거로 내놓는 화면 (S02 목차에는 수치가 없다)
 // also    : 같은 수치가 다시 나오는 화면
 // shown   : 화면에 적힌 글자 그대로 / target : 그 숫자 / dp : 화면의 소수 자릿수 (−2 = 백 단위 어림)
 // cmp     : 'gte' 이면 "target 이상"인지 본다 (예: 매년 50% 이상)
@@ -300,11 +299,10 @@ const EOK_W = 100000000; // 원 → 억 원
 const SRC_SEG = `${locText('q3seg')} · 천 원`;
 
 const ROWS = [
-  // ── S02 결론 한 장 ──
+  // ── S04 (대본의 '2배 이상') ──
   {
     id: 'americas-double',
-    screen: 'S02',
-    also: ['S04'],
+    screen: 'S04',
     label: '미주 매출 배수',
     shown: '2배',
     target: 2,
@@ -421,7 +419,7 @@ const ROWS = [
   {
     id: 'americas-growth',
     screen: 'S04',
-    also: ['S02', 'S08', 'S09', 'S10'],
+    also: ['S08', 'S09', 'S10'],
     label: '미주 매출 성장률',
     shown: '+101.1%',
     target: 101.1,
@@ -576,7 +574,7 @@ const ROWS = [
   {
     id: 'ad-efficiency-3q',
     screen: 'S05',
-    also: ['S02', 'S08', 'S10', 'S17', '부록'],
+    also: ['S08', 'S10', 'S17', '부록'],
     label: '광고비 1원을 더 써서 얻는 매출 (2026년 3분기)',
     shown: '2.8원',
     target: 2.8,
@@ -595,7 +593,7 @@ const ROWS = [
   {
     id: 'ad-efficiency-base',
     screen: 'S05',
-    also: ['S02', 'S08', 'S10', 'S17', '부록'],
+    also: ['S08', 'S10', 'S17', '부록'],
     label: '광고비 1원을 더 써서 얻는 매출 (2026년 1~3분기 누적)',
     shown: '5.0원',
     target: 5.0,
@@ -790,7 +788,7 @@ const ROWS = [
   {
     id: 'amazon-share',
     screen: 'S08',
-    also: ['S02', 'S10', 'S17', '부록'],
+    also: ['S10', 'S17', '부록'],
     label: '미주 매출 중 Amazon 비중',
     shown: '86.2%',
     target: 86.2,
@@ -822,7 +820,7 @@ const ROWS = [
   {
     id: 'us-corp-share',
     screen: 'S09',
-    also: ['S02', 'S10', '부록'],
+    also: ['S10', '부록'],
     label: '미국 법인 매출 ÷ 미주 매출',
     shown: '0.4%',
     target: 0.4,
@@ -995,7 +993,6 @@ const ROWS = [
   {
     id: 'ad-efficiency-target',
     screen: 'S17',
-    also: ['S02'],
     label: '추가 광고 1원당 매출 목표',
     shown: '4.5원',
     target: 4.5,
@@ -1482,30 +1479,10 @@ const json = {
 mkdirSync(dirname(OUT_JSON), { recursive: true });
 writeFileSync(OUT_JSON, `${JSON.stringify(json, null, 2)}\n`);
 
-// ───────────────────────── 2. calc.csv ─────────────────────────
 mkdirSync(OUT_DIR, { recursive: true });
-const csvCell = (s) => `"${String(s).replace(/"/g, '""')}"`;
-const csvHead = ['화면', '수치', '화면 표기', '다시 계산한 식', '입력값', '다시 계산한 값', '결과', '출처', '원문 대조', '같은 수치가 나오는 다른 화면', '메모', 'S12 핵심 4건', 'id'];
-const csvRows = computed.map(({ row, j, note, verify, inputsText }) => [
-  row.screen,
-  row.label,
-  row.shown,
-  j.formula,
-  inputsText,
-  j.recalc,
-  j.result,
-  row.source,
-  verify,
-  (row.also ?? []).join(' · '),
-  note,
-  row.headline ? '예' : '',
-  row.id,
-]);
-writeFileSync(join(OUT_DIR, 'calc.csv'), `﻿${[csvHead, ...csvRows].map((r) => r.map(csvCell).join(',')).join('\r\n')}\r\n`);
 
-// ───────────────────────── 3. index.html ─────────────────────────
+// ───────────────────────── 2. index.html ─────────────────────────
 const SCREENS = [
-  ['S02', '결론 한 장'],
   ['S03', '왜 미국, 왜 로즈마리인가'],
   ['S04', '미주는 실제로 크게 성장했다'],
   ['S05', '그런데 남지 않는다'],
@@ -1660,15 +1637,15 @@ ${webList}
 </ul>
 <p>${
   HUMAN_RECHECKED
-    ? '원문 대조는 팀원이 같은 위치를 다시 열어 확인했다.'
+    ? '이 대조는 AI 도구로 먼저 했고, 2026-12-11에 팀원이 수기로 다시 확인했다.'
     : '이 대조는 계산표를 만들면서 AI 도구로 했다. 발표 전에 팀원이 같은 위치를 열어 한 번 더 확인한다.'
 } '원문 대조' 칸이 <b>사람 확인 필요</b>인 항목은 원문을 열어 보지 못한 것이다: 2023년 수치, 아베다 판매가, 시장조사 자료, 환율 기준일.</p>
 </div>
 
 <div class="box dl">
 <h2>내려받기</h2>
-<p><a href="calc.xlsx">calc.xlsx (수식이 살아 있는 엑셀)</a><a href="calc.csv">calc.csv</a></p>
-<p>엑셀 파일은 입력값을 고치면 다시 계산한 값과 결과가 따라 바뀐다. 이 페이지와 두 파일은 모두 계산 스크립트 scripts/calc.mjs 하나에서 만들어진다.</p>
+<p><a href="calc.xlsx">calc.xlsx (재계산표 엑셀)</a></p>
+<p>파일 하나에 시트를 나눠 담았다. <b>작성기준</b>은 읽는 법과 원문 링크, <b>계산용</b>은 수식이 살아 있어 입력값을 고치면 결과가 따라 바뀌는 표, <b>확인용</b>은 수식 없이 읽기 쉽게 정리한 표, <b>피벗</b>은 결과 건수다.</p>
 </div>
 
 ${sections}
@@ -1682,59 +1659,7 @@ ${sections}
 `;
 writeFileSync(join(OUT_DIR, 'index.html'), html);
 
-// ───────────────────────── 4. calc.xlsx ─────────────────────────
-const xlsxData = {
-  generatedAt,
-  summary,
-  docs: [
-    ...Object.values(DOC).map((d) => ({
-      title: d.title,
-      rcp: d.rcp,
-      filed: d.filed,
-      url: dartUrl(d.rcp),
-      sections: Object.values(LOC)
-        .filter((l) => DOC[l.doc] === d)
-        .map((l) => l.sec),
-    })),
-    ...Object.values(WEB).map((d) => ({ title: d.title, rcp: '', filed: d.seen, url: d.url, sections: [d.sec] })),
-  ],
-  checkNote: HUMAN_RECHECKED ? '원문 대조는 팀원이 같은 위치를 다시 열어 확인했다.' : `원문 대조는 ${CHECK_DATE}에 AI 도구로 했다. 발표 전에 팀원이 같은 위치를 열어 한 번 더 확인한다.`,
-  rows: computed.map(({ row, j, note, verify }) => ({
-    id: row.id,
-    screen: row.screen,
-    label: row.label,
-    shown: row.shown,
-    formula: j.formula,
-    inputs: j.keys.map((key) => {
-      const i = row.inputs[key];
-      return { label: `${i.label}${i.u ? ` (${i.u})` : ''}`, value: i.v, half: i.r ? i.r / 2 : 0 };
-    }),
-    xl: j.xl,
-    target: row.target,
-    dp: row.dp,
-    bin: 0.5 * 10 ** -row.dp,
-    cmp: row.cmp ?? 'eq',
-    caveat: row.caveat ? '식·기준 확인 필요' : '',
-    value: j.value,
-    recalc: j.recalc,
-    result: j.result,
-    source: row.source,
-    verify,
-    also: (row.also ?? []).join(' · '),
-    note,
-    headline: Boolean(row.headline),
-  })),
-};
-try {
-  const log = execFileSync(PYTHON, [join(ROOT, 'scripts/calc_xlsx.py'), join(OUT_DIR, 'calc.xlsx')], { input: JSON.stringify(xlsxData), encoding: 'utf8' });
-  if (log.trim()) console.log(log.trim());
-} catch (e) {
-  console.error('calc.xlsx 를 만들지 못했다 (python3 와 openpyxl 이 필요하다).');
-  console.error(e.stderr || e.message);
-  process.exit(1);
-}
-
 // ───────────────────────── 요약 출력 ─────────────────────────
 console.log(`재계산표 ${summary.total}건: 일치 ${summary.match} · 불일치 ${summary.mismatch} · 확인 필요 ${summary.check}`);
 for (const { row, j } of computed) if (j.result !== RESULT.OK) console.log(`  [${j.result}] ${row.screen} ${row.id}: 화면 ${row.shown} / 다시 계산 ${j.recalc}`);
-console.log(`쓴 파일: src/deck/calc.json, public/calc/index.html, public/calc/calc.csv, public/calc/calc.xlsx`);
+console.log(`쓴 파일: src/deck/calc.json, public/calc/index.html`);
